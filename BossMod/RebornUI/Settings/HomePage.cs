@@ -38,6 +38,7 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
         new("自动移动", FontAwesomeIcon.Robot, nameof(AI.AIConfig), "自动移动设置",
         [
             "根据战斗模块在雷达上显示的安全位置移动角色。",
+            "仅调整身位模式只会移动到目标的侧面或背面，不会躲避机制。",
             "与不熟悉的玩家组队时不建议使用。",
         ]),
         new("战斗回放", FontAwesomeIcon.Film, nameof(ReplayManagementConfig), "回放设置",

@@ -44,7 +44,7 @@ internal static class MaterialUI
             _folds.Add(rotationHost);
         }
 
-        var aiHost = FoldHost.Wrap<AIManagementWindow>("自动移动", new(560f, 340f), new() { MinimumSize = new(300f, 160f), MaximumSize = new(5000f, 5000f) },
+        var aiHost = FoldHost.Wrap<AIManagementWindow>("自动移动", new(460f, 540f), new() { MinimumSize = new(300f, 160f), MaximumSize = new(5000f, 5000f) },
             () => AIStatus(ai), null, new FoldHost.HostAction(FontAwesomeIcon.Cog, "打开自动移动设置", () => OpenSettings(nameof(AIConfig))));
         if (aiHost != null)
         {
@@ -137,12 +137,7 @@ internal static class MaterialUI
 
     private static (string, Vector4?) AIStatus(AIManager ai)
     {
-        if (ai.Beh == null)
-        {
-            return ("已关闭", null);
-        }
-
-        var master = ai.WorldState.Party[ai.MasterSlot];
-        return (master != null ? $"已开启，正在跟随 {master.Name}（队伍位置 {ai.MasterSlot + 1}）" : "已开启", M3.Severity(M3Severity.Success));
+        var (text, severity) = AIControls.Status(ai);
+        return (text, severity is { } s ? M3.Severity(s) : null);
     }
 }

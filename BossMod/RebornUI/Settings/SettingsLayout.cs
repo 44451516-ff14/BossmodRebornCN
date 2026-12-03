@@ -22,13 +22,14 @@ internal static class SettingsLayout
         public Section[]? Sections { get; init; }
         public Dictionary<string, Field> Fields { get; init; } = [];
         public Action<ConfigNode, UITree, WorldState>? Custom { get; init; }
+        public Action<ConfigNode, string, UITree, WorldState>? SectionLead { get; init; }
         public Action<ConfigNode, string, UITree, WorldState>? SectionExtras { get; init; }
     }
 
     public sealed record class Section(string Label, FontAwesomeIcon Icon, string[] Fields, string? StripPrefix = null);
 
     public sealed record class Field(string? Label = null, string? Tooltip = null, string? Depends = null, string? Format = null, string[]? Options = null, float? Min = null, float? Max = null,
-        M3ColorChoice[]? Choices = null, float Step = 0f, float Factor = 1f);
+        M3ColorChoice[]? Choices = null, float Step = 0f, float Factor = 1f, Func<ConfigNode, bool>? EnabledWhen = null);
 
     private static readonly string[] _maturityOptions = ["占位（仅供开发）", "开发中", "已贡献", "已验证", "AI 支持"];
 
@@ -46,6 +47,13 @@ internal static class SettingsLayout
     ];
 
     private const string ThemeSection = "主题";
+    private const string AIMovementSection = "自动移动";
+    private const string AIFollowingSection = "跟随";
+    private const string AIPresetSection = "AI 自动循环";
+
+    private static bool FullMovement(ConfigNode node) => ((AIConfig)node).MovementMode == AIMovementMode.Full;
+
+    private static bool PositionalsUsed(ConfigNode node) => node is AIConfig { MovementMode: AIMovementMode.PositionalOnly } or AIConfig { FollowTarget: true };
 
     private static void DrawResetSizes(InterfaceConfig config)
     {
@@ -262,30 +270,59 @@ internal static class SettingsLayout
         [typeof(AIConfig)] = new()
         {
             Icon = FontAwesomeIcon.Robot,
-            Description = "跟随指定队员，并移动至战斗模块识别出的安全位置",
-            Tags = ["ai", "follow"],
+            Description = "跟随指定队员并移动至战斗模块识别的安全位置，也可只调整攻击身位",
+            Tags = ["ai", "follow", "positional", "movement"],
             Sections =
             [
                 new("界面", FontAwesomeIcon.Desktop, [nameof(AIConfig.DrawUI), nameof(AIConfig.ShowDTR), nameof(AIConfig.EchoToChat)]),
-                new("跟随", FontAwesomeIcon.Users,
+                new(AIMovementSection, FontAwesomeIcon.Robot,
                 [
-                    nameof(AIConfig.FollowSlot), nameof(AIConfig.FocusTargetMaster), nameof(AIConfig.FollowDuringCombat), nameof(AIConfig.FollowDuringActiveBossModule),
-                    nameof(AIConfig.FollowOutOfCombat), nameof(AIConfig.MaxDistanceToSlot), nameof(AIConfig.FollowTarget), nameof(AIConfig.DesiredPositional),
-                    nameof(AIConfig.FollowRSRDesiredPositional), nameof(AIConfig.MaxDistanceToTarget), nameof(AIConfig.MinDistance), nameof(AIConfig.PreferredDistance),
+                    nameof(AIConfig.FollowSlot), nameof(AIConfig.MovementMode), nameof(AIConfig.ForbidMovement), nameof(AIConfig.ForbidAIMovementMounted),
                 ]),
-                new("限制", FontAwesomeIcon.Ban, [nameof(AIConfig.ForbidActions), nameof(AIConfig.ForbidMovement), nameof(AIConfig.ManualTarget), nameof(AIConfig.ForbidAIMovementMounted)]),
-                new("行为", FontAwesomeIcon.SlidersH, [nameof(AIConfig.AutoAFK), nameof(AIConfig.AFKModeTimer), nameof(AIConfig.MoveDelay), nameof(AIConfig.DisableObstacleMaps), nameof(AIConfig.BroadcastToSlaves)]),
+                new(AIFollowingSection, FontAwesomeIcon.Users,
+                [
+                    nameof(AIConfig.FollowDuringCombat), nameof(AIConfig.FollowDuringActiveBossModule), nameof(AIConfig.FollowOutOfCombat), nameof(AIConfig.MaxDistanceToSlot),
+                    nameof(AIConfig.FocusTargetMaster), nameof(AIConfig.FollowTarget), nameof(AIConfig.MaxDistanceToTarget), nameof(AIConfig.MinDistance),
+                ]),
+                new("身位", FontAwesomeIcon.Crosshairs, [nameof(AIConfig.DesiredPositional), nameof(AIConfig.FollowRSRDesiredPositional)]),
+                new("高级", FontAwesomeIcon.Cogs, [nameof(AIConfig.MoveDelay), nameof(AIConfig.PreferredDistance), nameof(AIConfig.DisableObstacleMaps), nameof(AIConfig.BroadcastToSlaves)]),
+                new(AIPresetSection, FontAwesomeIcon.Bolt, [nameof(AIConfig.ForbidActions), nameof(AIConfig.ManualTarget), nameof(AIConfig.AutoAFK), nameof(AIConfig.AFKModeTimer)]),
             ],
             Fields = new()
             {
-                [nameof(AIConfig.FollowSlot)] = new(Tooltip: "要跟随的队伍成员位置，范围为 0（通常是自己）至 7。", Min: 0, Max: 7),
-                [nameof(AIConfig.MaxDistanceToSlot)] = new(Tooltip: "与跟随队员保持的距离。"),
-                [nameof(AIConfig.FollowTarget)] = new(Tooltip: "战斗中改为跟随目标，而非跟随队员；跟随距离由下方选项设置。"),
-                [nameof(AIConfig.DesiredPositional)] = new(Depends: nameof(AIConfig.FollowTarget)),
-                [nameof(AIConfig.FollowRSRDesiredPositional)] = new(Depends: nameof(AIConfig.FollowTarget)),
-                [nameof(AIConfig.MaxDistanceToTarget)] = new(Depends: nameof(AIConfig.FollowTarget)),
-                [nameof(AIConfig.ManualTarget)] = new(Tooltip: "启用 AI 自动循环时仍允许手动选择目标。"),
-                [nameof(AIConfig.AFKModeTimer)] = new(Depends: nameof(AIConfig.AutoAFK)),
+                [nameof(AIConfig.FollowDuringCombat)] = new(EnabledWhen: FullMovement),
+                [nameof(AIConfig.FollowDuringActiveBossModule)] = new(Depends: nameof(AIConfig.FollowDuringCombat)),
+                [nameof(AIConfig.FollowOutOfCombat)] = new(EnabledWhen: FullMovement),
+                [nameof(AIConfig.MaxDistanceToSlot)] = new(Format: "%.1f y", Step: 0.1f, EnabledWhen: FullMovement),
+                [nameof(AIConfig.FollowTarget)] = new(EnabledWhen: FullMovement),
+                [nameof(AIConfig.MaxDistanceToTarget)] = new(Depends: nameof(AIConfig.FollowTarget), Format: "%.1f y", Step: 0.1f),
+                [nameof(AIConfig.MinDistance)] = new(Depends: nameof(AIConfig.FollowTarget), Format: "%.1f y", Step: 0.1f),
+                [nameof(AIConfig.DesiredPositional)] = new(EnabledWhen: PositionalsUsed),
+                [nameof(AIConfig.FollowRSRDesiredPositional)] = new(EnabledWhen: PositionalsUsed),
+                [nameof(AIConfig.AFKModeTimer)] = new(Depends: nameof(AIConfig.AutoAFK), Format: "%.0f s", Step: 1f),
+                [nameof(AIConfig.MoveDelay)] = new(Format: "%.2f s", Step: 0.05f),
+                [nameof(AIConfig.PreferredDistance)] = new(Format: "%.1f y", Step: 0.1f),
+            },
+            SectionLead = static (_, section, _, _) =>
+            {
+                if (AIManager.Instance is not { } ai)
+                {
+                    return;
+                }
+
+                if (section == AIMovementSection)
+                {
+                    AIControls.EnabledRow(ai, true);
+                }
+                else if (section == AIFollowingSection && !FullMovement(Service.Config.Get<AIConfig>()))
+                {
+                    M3Widgets.Banner("##ai_following_off", "仅调整身位模式不会跟随目标或队员。", M3Severity.Info, FontAwesomeIcon.InfoCircle);
+                    ImGui.Dummy(new(0f, M3.Space1));
+                }
+                else if (section == AIPresetSection)
+                {
+                    AIControls.PresetRow(ai, "为 AI 选择 BossMod 自动循环预设。使用 Rotation Solver Reborn 时请保持为“无”。");
+                }
             },
         },
 

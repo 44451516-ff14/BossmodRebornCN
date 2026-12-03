@@ -1,21 +1,29 @@
-using Dalamud.Bindings.ImGui;
+﻿using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
-using System.Globalization;
+using RebornMaterial;
 
 namespace BossMod.AI;
 
 sealed class AIManagementWindow : UIWindow
 {
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
+    private const string _windowID = "###AI debug window";
+    private static readonly string[] _positionals = ["任意", "侧面", "背面", "正面"];
+    private static readonly M3Segment[] _positionalSegments = [new("任意"), new("侧面"), new("背面"), new("正面")];
+    private static readonly M3Segment[] _modeSegments =
+    [
+        new("完整移动", FontAwesomeIcon.Running, "躲避机制、跟随并调整攻击身位。"),
+        new("仅调整身位", FontAwesomeIcon.Crosshairs, "只在近战范围内移动到目标的侧面或背面，不躲避机制，也不会跟随。"),
+    ];
+
     private readonly AIManager _manager;
     private readonly EventSubscriptions _subscriptions;
-    private const string _title = $"AI：关闭{_windowID}";
-    private const string _windowID = "###AI debug window";
-    private static readonly string[] positionals = GeneratedEnumMetadata.Names<Positional>();
+    private bool _distancesExpanded;
 
     public AIManagementWindow(AIManager manager) : base(_windowID, false, new(100f, 100f))
     {
-        WindowName = _title;
+        WindowName = $"自动移动：关闭{_windowID}";
         _manager = manager;
         _subscriptions = new
         (
@@ -41,240 +49,220 @@ sealed class AIManagementWindow : UIWindow
 
     public override void Draw()
     {
-        var configModified = false;
-
-        ImGui.TextUnformatted($"导航目标={_manager.Controller.NaviTargetPos}");
-
-        configModified |= ImGui.Checkbox("禁用技能", ref _config.ForbidActions);
-        ImGui.SameLine();
-        configModified |= ImGui.Checkbox("禁用移动", ref _config.ForbidMovement);
-        ImGui.SameLine();
-        configModified |= ImGui.Checkbox("骑乘时禁用AI移动", ref _config.ForbidAIMovementMounted);
-        ImGui.SameLine();
-        configModified |= ImGui.Checkbox("战斗中跟随", ref _config.FollowDuringCombat);
-        if (ImGui.IsItemHovered())
+        if (M3.IsInitialized)
         {
-            ImGui.BeginTooltip();
-            ImGui.Text("需要启用此项才能跟随目标。");
-            ImGui.EndTooltip();
+            DrawThemed();
         }
-        ImGui.Spacing();
-        configModified |= ImGui.Checkbox("BOSS模块激活时跟随", ref _config.FollowDuringActiveBossModule);
-        if (ImGui.IsItemHovered())
+        else
         {
-            ImGui.BeginTooltip();
-            ImGui.Text("需要启用此项，才能在 Boss 模块激活时跟随目标。");
-            ImGui.EndTooltip();
-        }
-        ImGui.SameLine();
-        configModified |= ImGui.Checkbox("脱战时跟随", ref _config.FollowOutOfCombat);
-        ImGui.SameLine();
-        configModified |= ImGui.Checkbox("跟随目标", ref _config.FollowTarget);
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("按下方距离设置跟随目标。\n需要同时启用“战斗中跟随”和“BOSS模块激活时跟随”。");
-            ImGui.EndTooltip();
-        }
-        ImGui.Spacing();
-        configModified |= ImGui.Checkbox("允许手动选目标", ref _config.ManualTarget);
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("AI 自动循环启用时允许手动选择目标。");
-            ImGui.EndTooltip();
-        }
-        ImGui.SameLine();
-        configModified |= ImGui.Checkbox("禁用障碍物地图加载", ref _config.DisableObstacleMaps);
-
-        ImGui.Text("跟随队伍成员位置");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(250);
-        ImGui.SetNextWindowSizeConstraints(default, new Vector2(float.MaxValue, ImGui.GetTextLineHeightWithSpacing() * 50f));
-        if (ImRaii.Combo("##Leader", _manager.Beh == null ? "<待机>" : _manager.WorldState.Party[_manager.MasterSlot]?.Name ?? "<未知>"))
-        {
-            if (ImGui.Selectable("<待机>", _manager.Beh == null))
-            {
-                _manager.SwitchToIdle();
-            }
-            var party = _manager.WorldState.Party.WithSlot(true);
-            var len = party.Length;
-            for (var i = 0; i < len; ++i)
-            {
-                ref readonly var p = ref party[i];
-                var slot = p.Item1;
-                if (ImGui.Selectable(p.Item2.Name, _manager.MasterSlot == slot))
-                {
-                    _manager.SwitchToFollow(slot);
-                    _config.FollowSlot = slot;
-                    configModified = true;
-                }
-            }
-            ImGui.EndCombo();
-        }
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("选择要跟随的玩家以启用 AI。通常选择自己。");
-            ImGui.EndTooltip();
-        }
-        ImGui.Separator();
-        ImGui.Text("攻击身位");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(100f);
-        var positionalIndex = (int)_config.DesiredPositional;
-        if (ImGui.Combo("##DesiredPositional", ref positionalIndex, positionals, 4))
-        {
-            _config.DesiredPositional = (Positional)positionalIndex;
-            configModified = true;
-        }
-        ImGui.SameLine();
-        ImGui.Text("最大距离 - 至目标");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(100);
-        var maxDistanceTargetStr = _config.MaxDistanceToTarget.ToString(CultureInfo.InvariantCulture);
-        if (ImGui.InputText("##MaxDistanceToTarget", ref maxDistanceTargetStr, 64))
-        {
-            maxDistanceTargetStr = maxDistanceTargetStr.Replace(',', '.');
-            if (float.TryParse(maxDistanceTargetStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var maxDistance))
-            {
-                _config.MaxDistanceToTarget = maxDistance;
-                configModified = true;
-            }
-        }
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("与目标保持的最大距离，单位为星码。");
-            ImGui.EndTooltip();
-        }
-        ImGui.SameLine();
-        ImGui.Text("- 至队友");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(100f);
-        var maxDistanceSlotStr = _config.MaxDistanceToSlot.ToString(CultureInfo.InvariantCulture);
-        if (ImGui.InputText("##MaxDistanceToSlot", ref maxDistanceSlotStr, 64))
-        {
-            maxDistanceSlotStr = maxDistanceSlotStr.Replace(',', '.');
-            if (float.TryParse(maxDistanceSlotStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var maxDistance))
-            {
-                _config.MaxDistanceToSlot = maxDistance;
-                configModified = true;
-            }
-        }
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("与被跟随队友保持的最大距离，单位为星码。");
-            ImGui.EndTooltip();
-        }
-        ImGui.Text("最小距离");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(100f);
-        var minDistanceStr = _config.MinDistance.ToString(CultureInfo.InvariantCulture);
-        if (ImGui.InputText("##MinDistance", ref minDistanceStr, 64))
-        {
-            minDistanceStr = minDistanceStr.Replace(',', '.');
-            if (float.TryParse(minDistanceStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var minDistance))
-            {
-                _config.MinDistance = minDistance;
-                configModified = true;
-            }
-        }
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("与目标碰撞箱保持的距离，单位为星码。");
-            ImGui.EndTooltip();
-        }
-        ImGui.SameLine();
-        ImGui.Text("与危险区的偏好距离");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(100f);
-        var prefDistanceStr = _config.PreferredDistance.ToString(CultureInfo.InvariantCulture);
-        if (ImGui.InputText("##PrefDistance", ref prefDistanceStr, 64))
-        {
-            prefDistanceStr = prefDistanceStr.Replace(',', '.');
-            if (float.TryParse(prefDistanceStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var prefDistance))
-            {
-                _config.PreferredDistance = prefDistance;
-                configModified = true;
-            }
-        }
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("与危险区域保持的距离，单位为星码。");
-            ImGui.EndTooltip();
-        }
-        ImGui.Text("移动决策延迟");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(100f);
-        var movementDelayStr = _config.MoveDelay.ToString(CultureInfo.InvariantCulture);
-        if (ImGui.InputText("##MovementDelay", ref movementDelayStr, 64))
-        {
-            movementDelayStr = movementDelayStr.Replace(',', '.');
-            if (float.TryParse(movementDelayStr, NumberStyles.Float, CultureInfo.InvariantCulture, out var delay))
-            {
-                _config.MoveDelay = delay;
-                configModified = true;
-            }
-        }
-        if (ImGui.IsItemHovered())
-        {
-            ImGui.BeginTooltip();
-            ImGui.Text("做出移动决策后开始移动前的最短等待时间。\n不同副本需求不同，避免设置过高。");
-            ImGui.EndTooltip();
-        }
-        ImGui.SameLine();
-        ImGui.Text("自动循环 AI 预设");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(250f);
-        ImGui.SetNextWindowSizeConstraints(default, new Vector2(float.MaxValue, ImGui.GetTextLineHeightWithSpacing() * 50f));
-        var aipreset = _config.AIAutorotPresetName;
-        var presets = _manager.Autorot.Database.Presets.VisiblePresets;
-
-        var count = presets.Count;
-        List<string> presetNames = [with(count + 1)];
-        for (var i = 0; i < count; ++i)
-        {
-            presetNames.Add(presets[i].Name);
-        }
-
-        if (aipreset != null)
-            presetNames.Add("停用");
-        var countnames = presetNames.Count;
-        var selectedIndex = presetNames.IndexOf(aipreset ?? "");
-
-        if (ImGui.Combo("##AI preset", ref selectedIndex, [.. presetNames], countnames))
-        {
-            if (selectedIndex == countnames - 1 && aipreset != null)
-            {
-                _manager.SetAIPreset(null);
-                configModified = true;
-                selectedIndex = -1;
-            }
-            else if (selectedIndex >= 0 && selectedIndex < count)
-            {
-                var selectedPreset = presets[selectedIndex];
-                _manager.SetAIPreset(selectedPreset);
-                configModified = true;
-            }
-        }
-        if (configModified)
-        {
-            _config.Modified.Fire();
+            DrawClassic();
         }
     }
 
     public override void OnClose() => SetVisible(false);
 
-    public void UpdateTitle()
-    {
-        var masterSlot = _manager?.MasterSlot ?? -1;
-        var masterName = _manager?.Autorot?.WorldState?.Party[masterSlot]?.Name ?? "未知";
-        var masterSlotNumber = masterSlot != -1 ? (masterSlot + 1).ToString() : "N/A";
+    public void UpdateTitle() => WindowName = $"自动移动：{(_manager.Beh != null ? "开启" : "关闭")}{_windowID}";
 
-        WindowName = $"AI：{(_manager?.Beh != null ? "开启" : "关闭")}，领袖={masterName}[{masterSlotNumber}]{_windowID}";
+    private void DrawThemed()
+    {
+        var full = _config.MovementMode == AIMovementMode.Full;
+        var positionalsUsed = !full || _config.FollowTarget;
+        var modified = false;
+
+        AIControls.EnabledRow(_manager, false);
+        modified |= AIControls.FollowRow(AIControls.Label(nameof(AIConfig.FollowSlot)), null, _config, _manager.WorldState);
+
+        var mode = (int)_config.MovementMode;
+        if (M3Widgets.RowSegmented($"{AIControls.Label(nameof(AIConfig.MovementMode))}###ai_mode", ref mode, _modeSegments) && mode != (int)_config.MovementMode)
+        {
+            _config.MovementMode = (AIMovementMode)mode;
+            modified = true;
+        }
+
+        AIControls.PresetRow(_manager, null);
+
+        M3Widgets.SectionLabel("快捷开关");
+        var flow = new M3Flow();
+        modified |= ToggleChip(ref flow, "##ai_pause", "暂停移动", FontAwesomeIcon.Pause, ref _config.ForbidMovement, nameof(AIConfig.ForbidMovement));
+        modified |= ToggleChip(ref flow, "##ai_follow_target", "跟随目标", FontAwesomeIcon.Crosshairs, ref _config.FollowTarget, nameof(AIConfig.FollowTarget), full);
+        modified |= ToggleChip(ref flow, "##ai_mounted", "骑乘时静止", FontAwesomeIcon.Horse, ref _config.ForbidAIMovementMounted, nameof(AIConfig.ForbidAIMovementMounted));
+        modified |= ToggleChip(ref flow, "##ai_no_actions", "禁用技能", FontAwesomeIcon.Ban, ref _config.ForbidActions, nameof(AIConfig.ForbidActions));
+        modified |= ToggleChip(ref flow, "##ai_manual_target", "手动选目标", FontAwesomeIcon.MousePointer, ref _config.ManualTarget, nameof(AIConfig.ManualTarget));
+
+        M3Widgets.SectionLabel("身位");
+        var positional = (int)_config.DesiredPositional;
+        if (M3Widgets.RowSegmented($"{AIControls.Label(nameof(AIConfig.DesiredPositional))}###ai_positional", ref positional, _positionalSegments, enabled: positionalsUsed) && positional != (int)_config.DesiredPositional)
+        {
+            _config.DesiredPositional = (Positional)positional;
+            modified = true;
+        }
+        modified |= M3Widgets.RowSwitch($"{AIControls.Label(nameof(AIConfig.FollowRSRDesiredPositional))}###ai_rsr", ref _config.FollowRSRDesiredPositional, enabled: positionalsUsed);
+
+        using (var card = M3ExpandableCard.Begin("ai_distances", "距离与延迟", ref _distancesExpanded, FontAwesomeIcon.RulerHorizontal))
+        {
+            if (card.Expanded)
+            {
+                var followTarget = full && _config.FollowTarget;
+                modified |= Slider(nameof(AIConfig.MaxDistanceToTarget), ref _config.MaxDistanceToTarget, 30f, "%.1f y", 0.1f, followTarget);
+                modified |= Slider(nameof(AIConfig.MinDistance), ref _config.MinDistance, 25f, "%.1f y", 0.1f, followTarget);
+                modified |= Slider(nameof(AIConfig.MaxDistanceToSlot), ref _config.MaxDistanceToSlot, 30f, "%.1f y", 0.1f, full);
+                modified |= Slider(nameof(AIConfig.PreferredDistance), ref _config.PreferredDistance, 3f, "%.1f y", 0.1f, true);
+                var delay = (float)_config.MoveDelay;
+                if (Slider(nameof(AIConfig.MoveDelay), ref delay, 2f, "%.2f s", 0.05f, true))
+                {
+                    _config.MoveDelay = delay;
+                    modified = true;
+                }
+                modified |= M3Widgets.RowSwitch($"{AIControls.Label(nameof(AIConfig.DisableObstacleMaps))}###ai_obstacles", ref _config.DisableObstacleMaps);
+            }
+        }
+
+        M3Text.Draw(NavigationText(), M3TextStyle.Faint);
+
+        if (modified)
+        {
+            _config.Modified.Fire();
+        }
+    }
+
+    private static bool ToggleChip(ref M3Flow flow, string id, string label, FontAwesomeIcon icon, ref bool value, string field, bool enabled = true)
+    {
+        flow.Next(M3Widgets.ChipWidth(label, icon));
+        if (!M3Widgets.Chip(id, label, value, icon, AIControls.Tooltip(field), enabled: enabled))
+        {
+            return false;
+        }
+
+        value = !value;
+        return true;
+    }
+
+    private static bool Slider(string field, ref float value, float max, string format, float step, bool enabled)
+        => M3Widgets.RowDragFloat($"{AIControls.Label(field)}###ai_{field}", ref value, 0f, max, format, enabled: enabled, step: step);
+
+    private void DrawClassic()
+    {
+        var full = _config.MovementMode == AIMovementMode.Full;
+        var modified = false;
+
+        var on = _manager.Beh != null;
+        if (ImGui.Checkbox("自动移动", ref on))
+        {
+            AIControls.SetEnabled(_manager, on);
+        }
+        ImGui.SameLine();
+        ImGui.TextUnformatted(AIControls.Status(_manager).Text);
+
+        ImGui.SetNextItemWidth(250f);
+        modified |= AIControls.ClassicFollowCombo(AIControls.Label(nameof(AIConfig.FollowSlot)), _config, _manager.WorldState);
+        ClassicHint(nameof(AIConfig.FollowSlot));
+
+        ImGui.TextUnformatted(AIControls.Label(nameof(AIConfig.MovementMode)));
+        ClassicHint(nameof(AIConfig.MovementMode));
+        ImGui.SameLine();
+        if (ImGui.RadioButton("完整移动", full) && !full)
+        {
+            _config.MovementMode = AIMovementMode.Full;
+            modified = true;
+        }
+        ImGui.SameLine();
+        if (ImGui.RadioButton("仅调整身位", !full) && full)
+        {
+            _config.MovementMode = AIMovementMode.PositionalOnly;
+            modified = true;
+        }
+
+        ImGui.SetNextItemWidth(250f);
+        AIControls.ClassicPresetCombo(_manager);
+
+        ImGui.Separator();
+        modified |= ClassicCheckbox("暂停移动", ref _config.ForbidMovement, nameof(AIConfig.ForbidMovement));
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!full))
+        {
+            modified |= ClassicCheckbox("跟随目标", ref _config.FollowTarget, nameof(AIConfig.FollowTarget));
+        }
+        ImGui.SameLine();
+        modified |= ClassicCheckbox("骑乘时静止", ref _config.ForbidAIMovementMounted, nameof(AIConfig.ForbidAIMovementMounted));
+        modified |= ClassicCheckbox("禁用技能", ref _config.ForbidActions, nameof(AIConfig.ForbidActions));
+        ImGui.SameLine();
+        modified |= ClassicCheckbox("手动选目标", ref _config.ManualTarget, nameof(AIConfig.ManualTarget));
+        ImGui.SameLine();
+        modified |= ClassicCheckbox("不加载障碍物地图", ref _config.DisableObstacleMaps, nameof(AIConfig.DisableObstacleMaps));
+
+        ImGui.Separator();
+        using (ImRaii.Disabled(full && !_config.FollowTarget))
+        {
+            ImGui.SetNextItemWidth(150f);
+            var positional = (int)_config.DesiredPositional;
+            if (ImGui.Combo(AIControls.Label(nameof(AIConfig.DesiredPositional)), ref positional, _positionals, _positionals.Length))
+            {
+                _config.DesiredPositional = (Positional)positional;
+                modified = true;
+            }
+            ClassicHint(nameof(AIConfig.DesiredPositional));
+            ImGui.SameLine();
+            modified |= ClassicCheckbox("使用 RSR 请求的身位", ref _config.FollowRSRDesiredPositional, nameof(AIConfig.FollowRSRDesiredPositional));
+        }
+
+        if (ImGui.CollapsingHeader("距离与延迟"))
+        {
+            var followTarget = full && _config.FollowTarget;
+            modified |= ClassicSlider(nameof(AIConfig.MaxDistanceToTarget), ref _config.MaxDistanceToTarget, 30f, "%.1f y", followTarget);
+            modified |= ClassicSlider(nameof(AIConfig.MinDistance), ref _config.MinDistance, 25f, "%.1f y", followTarget);
+            modified |= ClassicSlider(nameof(AIConfig.MaxDistanceToSlot), ref _config.MaxDistanceToSlot, 30f, "%.1f y", full);
+            modified |= ClassicSlider(nameof(AIConfig.PreferredDistance), ref _config.PreferredDistance, 3f, "%.1f y", true);
+            var delay = (float)_config.MoveDelay;
+            if (ClassicSlider(nameof(AIConfig.MoveDelay), ref delay, 2f, "%.2f s", true))
+            {
+                _config.MoveDelay = delay;
+                modified = true;
+            }
+        }
+
+        ImGui.TextUnformatted(NavigationText());
+
+        if (modified)
+        {
+            _config.Modified.Fire();
+        }
+    }
+
+    private static bool ClassicCheckbox(string label, ref bool value, string field)
+    {
+        var changed = ImGui.Checkbox(label, ref value);
+        ClassicHint(field);
+        return changed;
+    }
+
+    private static bool ClassicSlider(string field, ref float value, float max, string format, bool enabled)
+    {
+        using var disabled = ImRaii.Disabled(!enabled);
+        ImGui.SetNextItemWidth(200f);
+        var changed = ImGui.SliderFloat(AIControls.Label(field), ref value, 0f, max, format);
+        ClassicHint(field);
+        return changed;
+    }
+
+    private static void ClassicHint(string field)
+    {
+        var tooltip = AIControls.Tooltip(field);
+        if (tooltip.Length > 0 && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+        {
+            ImGui.SetTooltip(tooltip);
+        }
+    }
+
+    private string NavigationText()
+    {
+        if (_manager.Controller.NaviTargetPos is not { } destination)
+        {
+            return "未移动";
+        }
+
+        var player = _manager.WorldState.Party.Player();
+        return player != null
+            ? $"正在前往 {destination.X:f1}, {destination.Z:f1}（剩余 {(destination - player.Position).Length():f1} 星码）"
+            : $"正在前往 {destination.X:f1}, {destination.Z:f1}";
     }
 }

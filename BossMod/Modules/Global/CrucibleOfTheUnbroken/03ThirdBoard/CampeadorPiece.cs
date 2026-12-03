@@ -105,7 +105,7 @@ public sealed class CampeadorPiece(WorldState ws, Actor primary) : BossModule(ws
     }
 
     private readonly string[] _prePullHints = [
-        "战斗中的击杀优先级：Flowertender Piece/Soldado Piece（紫色）-> Sabotender Piece/Guardia Piece/Soldado Piece（红色）"
+        "战斗中的击杀优先级：Flowertender Piece/Soldado Piece（紫色）→ Sabotender Piece/Guardia Piece/Campeador Piece（红色）"
     ];
 
     public override string[] PrePullHints => _prePullHints;
