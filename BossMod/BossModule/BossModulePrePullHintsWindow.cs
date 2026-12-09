@@ -13,6 +13,8 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
     private readonly BossModuleManager _mgr;
     private BossModule? _displayedModule;
     private BossModule? _dismissedModule;
+    private BossModule? _lastTitleModule;
+    private string? _lastTitleName;
     private bool _permanentlySuppressing;
 
     public BossModulePrePullHintsWindow(BossModuleManager mgr) : base(WindowID, false, new(450f, 180f))
@@ -33,8 +35,14 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
         IsOpen = show;
         if (show)
         {
-            var encounterName = string.IsNullOrEmpty(module!.PrimaryActor.Name) ? module.GetType().Name : module.PrimaryActor.Name;
-            WindowName = $"开战前提示：{encounterName}{WindowID}";
+            var actorName = module!.PrimaryActor.Name;
+            if (!ReferenceEquals(_lastTitleModule, module) || _lastTitleName != actorName)
+            {
+                _lastTitleModule = module;
+                _lastTitleName = actorName;
+                var encounterName = string.IsNullOrEmpty(actorName) ? module.GetType().Name : actorName;
+                WindowName = $"开战前提示：{encounterName}{WindowID}";
+            }
         }
     }
 

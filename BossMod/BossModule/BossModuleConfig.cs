@@ -66,7 +66,7 @@ public sealed class BossModuleConfig : ConfigNode
     [PropertyDisplay("锁定雷达和提示窗口的位置及鼠标交互")]
     public bool Lock = false;
 
-    [PropertyDisplay("透明雷达窗口背景", tooltip: "移除雷达周围的黑色背景（跨显示器时可能失效）")]
+    [PropertyDisplay("透明雷达窗口背景", tooltip: "竞技场以外的点击会穿透窗口。拖动竞技场可移动雷达，右键点击可重新居中。锁定雷达后，所有点击都会穿透。透明效果仅在游戏所在显示器上有效。")]
     public bool TrishaMode = true;
 
     [PropertyDisplay("为雷达竞技场添加不透明背景")]
@@ -161,6 +161,14 @@ public sealed class BossModuleConfig : ConfigNode
     [PropertyDisplay("显示玩家专属提示和警告", separator: true)]
     public bool ShowPlayerHints = true;
 
+    public enum HintOutline { Off, Subtle, Strong }
+
+    [PropertyDisplay("提示文本加粗")]
+    public bool BoldHintText = false;
+
+    [PropertyDisplay("提示文本描边", tooltip: "为提示文字添加深色描边，以增强其在游戏画面上的对比度。")]
+    public HintOutline HintTextOutline = HintOutline.Off;
+
     // misc. settings
     [PropertyDisplay("在游戏中显示移动提示", tooltip: "使用较少，但可以在游戏中显示箭头，指示在某些机制中移动的位置")]
     public bool ShowWorldArrows = false;
@@ -176,6 +184,8 @@ public sealed class BossModuleConfig : ConfigNode
     {
         base.Deserialize(j, ser);
         _disabledModuleOIDs = null;
+        _expansionEnabledStates = null;
+        _categoryEnabledStates = null;
         _suppressedPrePullHintOIDs = null;
     }
 
@@ -278,44 +288,91 @@ public sealed class BossModuleConfig : ConfigNode
         }
     }
 
-    public (bool anyEnabled, bool allEnabled) ExpansionEnabledState(BossModuleInfo.Expansion expansion)
+    [JsonIgnore] internal (bool anyEnabled, bool allEnabled)[]? _expansionEnabledStates;
+    [JsonIgnore] internal (bool anyEnabled, bool allEnabled)[]? _categoryEnabledStates;
+    [JsonIgnore] internal bool _cachedIncludeDummy;
+
+    private void EnsureEnabledStateCaches()
     {
+        var includeDummy = MinMaturity == BossModuleInfo.Maturity.Dummy;
+        if (_expansionEnabledStates != null && _categoryEnabledStates != null && _cachedIncludeDummy == includeDummy)
+        {
+            return;
+        }
+        _cachedIncludeDummy = includeDummy;
+
+        const int expCount = (int)BossModuleInfo.Expansion.Count;
+        const int catCount = (int)BossModuleInfo.Category.Count;
+        var expStates = new (bool anyEnabled, bool allEnabled)[expCount];
+        var catStates = new (bool anyEnabled, bool allEnabled)[catCount];
+        Span<bool> expAny = stackalloc bool[expCount];
+        Span<bool> catAny = stackalloc bool[catCount];
+        for (var i = 0; i < expCount; ++i)
+        {
+            expStates[i] = (false, true);
+        }
+        for (var i = 0; i < catCount; ++i)
+        {
+            catStates[i] = (false, true);
+        }
+
         var set = DisabledModuleOIDSet();
-        var anyEnabled = false;
-        var allEnabled = true;
-        var any = false;
         foreach (var info in BossModuleRegistry.RegisteredModules.Values)
         {
-            if (info.Expansion != expansion || !IncludeInSupportedFightControls(info))
+            if (!IncludeInSupportedFightControls(info))
             {
                 continue;
             }
-            any = true;
             var enabled = !set.Contains(info.PrimaryActorOID);
-            anyEnabled |= enabled;
-            allEnabled &= enabled;
+            var ei = (int)info.Expansion;
+            if ((uint)ei < (uint)expCount)
+            {
+                expAny[ei] = true;
+                expStates[ei].anyEnabled |= enabled;
+                expStates[ei].allEnabled &= enabled;
+            }
+            var ci = (int)info.Category;
+            if ((uint)ci < (uint)catCount)
+            {
+                catAny[ci] = true;
+                catStates[ci].anyEnabled |= enabled;
+                catStates[ci].allEnabled &= enabled;
+            }
         }
-        return (anyEnabled, any && allEnabled);
+
+        for (var i = 0; i < expCount; ++i)
+        {
+            if (!expAny[i])
+            {
+                expStates[i].allEnabled = false;
+            }
+        }
+        for (var i = 0; i < catCount; ++i)
+        {
+            if (!catAny[i])
+            {
+                catStates[i].allEnabled = false;
+            }
+        }
+
+        _expansionEnabledStates = expStates;
+        _categoryEnabledStates = catStates;
+    }
+
+    public (bool anyEnabled, bool allEnabled) ExpansionEnabledState(BossModuleInfo.Expansion expansion)
+    {
+        EnsureEnabledStateCaches();
+        var states = _expansionEnabledStates!;
+        var idx = (int)expansion;
+        return (uint)idx < (uint)states.Length ? states[idx] : default;
     }
 
     public (bool anyEnabled, bool allEnabled) CategoryEnabledState(BossModuleInfo.Category category)
     {
-        var set = DisabledModuleOIDSet();
-        var anyEnabled = false;
-        var allEnabled = true;
-        var any = false;
-        foreach (var info in BossModuleRegistry.RegisteredModules.Values)
-        {
-            if (info.Category != category || !IncludeInSupportedFightControls(info))
-            {
-                continue;
-            }
-            any = true;
-            var enabled = !set.Contains(info.PrimaryActorOID);
-            anyEnabled |= enabled;
-            allEnabled &= enabled;
-        }
-        return (anyEnabled, any && allEnabled);
+        EnsureEnabledStateCaches();
+        var states = _categoryEnabledStates!;
+        var idx = (int)category;
+        return (uint)idx < (uint)states.Length ? states[idx] : default;
     }
 
     private HashSet<uint> DisabledModuleOIDSet()
@@ -340,6 +397,8 @@ public sealed class BossModuleConfig : ConfigNode
         set.CopyTo(persisted);
         Array.Sort(persisted);
         DisabledModuleOIDs = persisted;
+        _expansionEnabledStates = null;
+        _categoryEnabledStates = null;
     }
 
     public bool ShowPrePullHintsFor(uint primaryActorOID) => !SuppressedPrePullHintOIDSet().Contains(primaryActorOID);

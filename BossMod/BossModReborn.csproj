@@ -50,6 +50,11 @@
     <ItemGroup>
         <PackageReference Include="RebornMaterial" Version="7.5.8.7" />
         <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.28000" />
+        <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <AdditionalFiles Include="..\BannedSymbols.txt" />
     </ItemGroup>
 
     <!--    <Target Name="RemoveUnwantedFiles" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(Configuration)' == 'Release'">-->
