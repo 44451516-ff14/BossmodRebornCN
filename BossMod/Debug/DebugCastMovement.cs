@@ -1,5 +1,4 @@
 using BossMod.AI;
-using BossMod.Autorotation.MiscAI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 
@@ -22,9 +21,7 @@ sealed class DebugCastMovement(WorldState ws, AIHints hints, ActionManagerEx ame
     private void DrawState()
     {
         var aiActive = AIManager.Instance?.Beh != null;
-        var autorotMovement = NormalMovement.Instance != null;
-        var system = aiActive ? "自动移动（AI）" : autorotMovement ? "自动循环（自动移动模块）" : "无";
-        ImGui.TextUnformatted($"移动系统：{system}{(aiActive && autorotMovement ? "（自动移动模块已加载，但 AI 移动启用时不会运行）" : "")}");
+        ImGui.TextUnformatted($"移动系统：{(aiActive ? "自动移动" : "无")}");
 
         var rsrInstalled = rsr.IsInstalled;
         ImGui.TextUnformatted($"RSR：已安装={rsrInstalled}，自动循环运行中={rsrInstalled && rsr.IsAutorotationActive}");

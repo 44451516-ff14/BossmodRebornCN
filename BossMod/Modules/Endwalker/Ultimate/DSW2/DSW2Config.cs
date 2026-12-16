@@ -146,4 +146,15 @@ public sealed class DSW2Config() : ConfigNode()
 
     [PropertyDisplay("P6 凡人誓约传递顺序")]
     public P6MortalVow P6MortalVowOrder = P6MortalVow.None;
+
+    [PropertyDisplay("P6 邪龙炎：按 NAUR 分配个人分散或分摊站位")]
+    public bool P6WrothNaurAssignments = false;
+
+    [PropertyDisplay("P6 邪龙炎：各减益组内从西到东的站位优先级")]
+    [GroupDetails(["1", "2", "3", "4", "5", "6", "7", "8"])]
+    [GroupPreset("NAUR: M1 M2 R1 R2 H1 H2 MT OT", [6, 7, 4, 5, 0, 1, 2, 3])]
+    public GroupAssignmentUnique P6WrothPriority = new() { Assignments = [6, 7, 4, 5, 0, 1, 2, 3] };
+
+    [PropertyDisplay("P6 邪龙炎：优先遵循头顶的攻击、束缚和忽略标记")]
+    public bool P6WrothRespectSigns = true;
 }

@@ -111,7 +111,7 @@ public sealed class Stage08Act1 : BossModule
 
     private readonly string[] _prePullHints =
     [
-        "For this stage the spell Flying Sardine to interrupt the Progenitrix in act 2 is highly recommended. Hit the Cherry Bomb from a safe distance with anything but fire damage to set of a chain reaction to win this act.",
+        "强烈建议携带投掷沙丁鱼，在第二幕打断母体的读条。本幕从安全距离对樱桃爆弹怪造成非火属性伤害，引发连锁爆炸即可获胜。",
         "Hit the Cherry Bomb from a safe distance to win this act."
     ];
 

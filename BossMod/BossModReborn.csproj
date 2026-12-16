@@ -4,7 +4,7 @@
         <Authors></Authors>
         <Company></Company>
         <Version>7.5.9.1</Version>
-        <Description>Boss mod.</Description>
+        <Description>首领战辅助插件。</Description>
         <Copyright></Copyright>
         <PackageProjectUrl></PackageProjectUrl>
     </PropertyGroup>
@@ -22,7 +22,7 @@
         <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
         <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-        <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 
     <ItemGroup>
@@ -48,7 +48,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="RebornMaterial" Version="7.5.8.7" />
+        <PackageReference Include="RebornMaterial" Version="7.5.8.16" />
         <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.28000" />
         <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
             <PrivateAssets>all</PrivateAssets>
@@ -69,10 +69,7 @@
     </Target>
 
     <ItemGroup>
-        <None Include="DefaultRotationPresets.json">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="RebornPresets.json">
+        <None Update="RebornPresets.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>
@@ -82,19 +79,19 @@
     </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="Framework\Shaders\Compiled\*">
+        <EmbeddedResource Include="Rendering\Shaders\Compiled\*">
             <LogicalName>BossMod.Shaders.Compiled.%(Filename)%(Extension)</LogicalName>
         </EmbeddedResource>
     </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="Framework\Fonts\Compiled\*">
+        <EmbeddedResource Include="Rendering\Fonts\Compiled\*">
             <LogicalName>BossMod.Fonts.Compiled.%(Filename)%(Extension)</LogicalName>
         </EmbeddedResource>
     </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="RebornUI\Images\*.png">
+        <EmbeddedResource Include="UI\Images\*.png">
             <LogicalName>BossMod.RebornUI.Images.%(Filename)%(Extension)</LogicalName>
         </EmbeddedResource>
     </ItemGroup>
@@ -115,7 +112,7 @@
 
     <Target Name="CleanupOutput" AfterTargets="Build" BeforeTargets="DalamudPackage">
         <ItemGroup>
-            <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)BossModReborn.*;$(OutputPath)RebornMaterial.dll;$(OutputPath)DefaultRotationPresets.json;$(OutputPath)RebornPresets.json;$(OutputPath)PInvoke.User32.dll" />
+            <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)BossModReborn.*;$(OutputPath)RebornMaterial.dll;$(OutputPath)RebornPresets.json;$(OutputPath)PInvoke.User32.dll" />
         </ItemGroup>
         <Delete Files="@(_ExtraOutputFiles)" />
     </Target>

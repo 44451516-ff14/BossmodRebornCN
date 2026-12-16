@@ -85,7 +85,7 @@ public sealed class Stage29Act1(WorldState ws, Actor primary) : BossModule(ws, p
     private readonly string[] _prePullHints =
     [
         "For this act Exuviation and Diamondback are mandatory.",
-        "Bringing Flying Sardine, lightning and wind spells is higly recommended."
+        "强烈建议携带投掷沙丁鱼以及雷、风属性魔法。"
     ];
 
     public override string[] PrePullHints => _prePullHints;

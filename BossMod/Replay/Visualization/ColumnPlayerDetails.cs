@@ -1,8 +1,9 @@
 using BossMod.Autorotation;
-using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
+using RebornMaterial;
 
-namespace BossMod.ReplayVisualization;
+namespace BossMod.Replays.Visualization;
 
 // TODO: currently it assumes that there's only one instance that can edit db, it won't refresh if plan is edited and saved in a different instance...
 public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
@@ -49,7 +50,10 @@ public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
         _hp = Add(new ColumnActorHP(timeline, tree, phaseBranches, replay, enc, player));
         _gauge = ColumnPlayerGauge.Create(timeline, tree, phaseBranches, replay, enc, player, playerClass);
         if (_gauge != null)
+        {
             Add(_gauge);
+        }
+
         _resourceSep = Add(new ColumnSeparator(timeline));
 
         if (_moduleInfo?.PlanLevel > 0)
@@ -79,16 +83,23 @@ public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
     public void DrawConfig(UITree tree)
     {
         DrawConfigPlanner(tree);
-        foreach (var _1 in tree.Node("动作"))
+        foreach (var _1 in tree.Node("技能"))
+        {
             _actions.DrawConfig(tree);
-        foreach (var _1 in tree.Node("状态"))
-            _statuses.DrawConfig(tree);
+        }
 
-        foreach (var _1 in tree.Node("Resources"))
+        foreach (var _1 in tree.Node("状态"))
+        {
+            _statuses.DrawConfig(tree);
+        }
+
+        foreach (var _1 in tree.Node("资源"))
         {
             DrawResourceColumnToggle(_hp, "HP");
             if (_gauge != null)
-                DrawResourceColumnToggle(_gauge, "Gauge");
+            {
+                DrawResourceColumnToggle(_gauge, "职业量谱");
+            }
         }
     }
 
@@ -106,32 +117,39 @@ public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
     {
         if (_moduleInfo == null || _moduleInfo.PlanLevel <= 0)
         {
-            tree.LeafNode("Planner: not supported for this encounter");
+            tree.LeafNode("冷却规划：此战斗不支持");
             return;
         }
 
-        foreach (var _1 in tree.Node("Planner"))
+        foreach (var _1 in tree.Node("冷却规划"))
         {
             var plans = _planDatabase.GetPlans(_moduleInfo.ModuleType, _playerClass);
             UpdateSelectedPlan(plans, DrawPlanSelector(_moduleInfo.ModuleType, plans, _selectedPlan));
             if (_planner != null)
             {
-                ImGui.TextUnformatted($"GUID: {_planner.Plan.Guid}");
+                ImGui.TextUnformatted($"计划：{_planner.Plan.Name} ({_planner.Plan.Class})");
                 _planner.DrawCommonControls();
 
-                bool haveDifferentPhaseTimes = false;
-                for (int i = 0; i < _tree.Phases.Count; ++i)
+                var haveDifferentPhaseTimes = false;
+                for (var i = 0; i < _tree.Phases.Count; ++i)
                 {
-                    _planner.Modified |= ImGui.SliderFloat($"{_tree.Phases[i].Name}###phase-duration-{i}", ref _planner.Plan.PhaseDurations.Ref(i), 0, _tree.Phases[i].MaxTime, $"%.1f (replay: {_tree.Phases[i].Duration:f1} / {_tree.Phases[i].MaxTime:f1})");
+                    ref var duration = ref _planner.Plan.PhaseDurations.Ref(i);
+                    _planner.Modified |= M3Widgets.Slider($"###phase-duration-{i}", ref duration, 0, _tree.Phases[i].MaxTime,
+                        $"{duration:f1}（回放：{_tree.Phases[i].Duration:f1} / {_tree.Phases[i].MaxTime:f1}）", ImGui.CalcItemWidth());
+                    ImGui.SameLine();
+                    ImGui.TextUnformatted(_tree.Phases[i].Name);
                     haveDifferentPhaseTimes |= _planner.Plan.PhaseDurations[i] != _tree.Phases[i].Duration;
                 }
 
                 using (ImRaii.Disabled(!haveDifferentPhaseTimes))
                 {
-                    if (ImGui.Button("Sync phase durations to replay"))
+                    if (UIMisc.M3Button("将阶段时长与回放同步"))
                     {
-                        for (int i = 0; i < _tree.Phases.Count; ++i)
+                        for (var i = 0; i < _tree.Phases.Count; ++i)
+                        {
                             _planner.Plan.PhaseDurations[i] = _tree.Phases[i].Duration;
+                        }
+
                         _planner.Modified = true;
                     }
                 }
@@ -142,30 +160,35 @@ public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
     private int DrawPlanSelector(Type moduleType, PlanDatabase.PlanList list, int selection)
     {
         using (ImRaii.Disabled(_planner?.Modified ?? false))
+        {
             selection = UIPlanDatabaseEditor.DrawPlanCombo(list, selection, "###planner");
+        }
 
         var isDefault = selection == list.SelectedIndex;
         ImGui.SameLine();
-        if (ImGui.Checkbox("默认", ref isDefault))
+        if (UIMisc.Checkbox("默认", ref isDefault))
         {
             list.SelectedIndex = isDefault ? selection : -1;
             _planDatabase.ModifyManifest(moduleType, _playerClass);
         }
         ImGui.SameLine();
-        if (UIMisc.Button("保存", _planner == null || !_planner.Modified, "Current plan was not modified"))
+        if (UIMisc.Button("保存", _planner == null || !_planner.Modified, "当前计划未修改"))
+        {
             SaveChanges();
+        }
+
         ImGui.SameLine();
-        if (UIMisc.Button("Copy", _planner == null, "No plan selected") && _planner != null && _moduleInfo != null)
+        if (UIMisc.Button("复制", _planner == null, "未选择计划") && _planner != null && _moduleInfo != null)
         {
             _planner.Plan.Guid = Guid.NewGuid().ToString();
-            _planner.Plan.Name += " Copy";
+            _planner.Plan.Name += "（副本）";
             var plans = _planDatabase.GetPlans(_moduleInfo.ModuleType, _playerClass);
             selection = _selectedPlan = plans.Plans.Count;
             _planDatabase.ModifyPlan(null, _planner.Plan.MakeClone());
             _planner.Modified = false;
         }
         ImGui.SameLine();
-        if (UIMisc.Button("Revert", _planner == null || !_planner.Modified, "Current plan was not modified") && _planner != null && _moduleInfo != null)
+        if (UIMisc.Button("还原", _planner == null || !_planner.Modified, "当前计划未修改") && _planner != null && _moduleInfo != null)
         {
             var plans = _planDatabase.GetPlans(_moduleInfo.ModuleType, _playerClass);
             _planner.Plan = plans.Plans[_selectedPlan].MakeClone();
@@ -173,15 +196,15 @@ public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
             _planner.Modified = false;
         }
         ImGui.SameLine();
-        if (UIMisc.Button("新建", _planner != null && _planner.Modified, "当前预设已修改，请保存或放弃更改") && _moduleInfo != null)
+        if (UIMisc.Button("新建", _planner != null && _planner.Modified, "当前计划有修改，请保存或放弃更改") && _moduleInfo != null)
         {
             var plans = _planDatabase.GetPlans(_moduleInfo.ModuleType, _playerClass);
-            var plan = new Plan($"New {plans.Plans.Count + 1}", _moduleInfo.ModuleType) { Guid = Guid.NewGuid().ToString(), Class = _playerClass, Level = _moduleInfo.PlanLevel };
+            var plan = new Plan($"新计划 {plans.Plans.Count + 1}", _moduleInfo.ModuleType) { Guid = Guid.NewGuid().ToString(), Class = _playerClass, Level = _moduleInfo.PlanLevel };
             _planDatabase.ModifyPlan(null, plan);
             selection = plans.Plans.Count - 1;
         }
         ImGui.SameLine();
-        if (UIMisc.Button("删除", 0, (!ImGui.GetIO().KeyShift, "Hold shift to delete"), (_planner == null, "未选择预设")) && _moduleInfo != null && _selectedPlan >= 0)
+        if (UIMisc.Button("删除", 0, (!ImGui.GetIO().KeyShift, "按住 Shift 删除"), (_planner == null, "未选择计划")) && _moduleInfo != null && _selectedPlan >= 0)
         {
             var plans = _planDatabase.GetPlans(_moduleInfo.ModuleType, _playerClass);
             _planDatabase.ModifyPlan(plans.Plans[_selectedPlan], null);
@@ -194,7 +217,9 @@ public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
     private void UpdateSelectedPlan(PlanDatabase.PlanList list, int newSelection)
     {
         if (_selectedPlan == newSelection)
+        {
             return;
+        }
 
         if (_planner != null)
         {
@@ -211,7 +236,7 @@ public sealed class ColumnPlayerDetails : Timeline.ColumnGroup
     private void DrawResourceColumnToggle(IToggleableColumn col, string name)
     {
         var visible = col.Visible;
-        if (ImGui.Checkbox(name, ref visible))
+        if (UIMisc.Checkbox(name, ref visible))
         {
             col.Visible = visible;
             _resourceSep.Width = _hp.Visible || (_gauge?.Visible ?? false) ? 1 : 0;

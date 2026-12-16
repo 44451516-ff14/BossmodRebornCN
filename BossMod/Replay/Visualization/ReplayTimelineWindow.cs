@@ -1,8 +1,8 @@
 using BossMod.Autorotation;
-using Dalamud.Interface.Utility.Raii;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
 
-namespace BossMod.ReplayVisualization;
+namespace BossMod.Replays.Visualization;
 
 sealed class ReplayTimelineWindow : UIWindow
 {
@@ -17,7 +17,7 @@ sealed class ReplayTimelineWindow : UIWindow
     private readonly ColumnPlayersDetails _colPlayers;
     private readonly UITree _configTree = new();
 
-    public ReplayTimelineWindow(Replay replay, Replay.Encounter enc, BitMask showPlayers, PlanDatabase planDB, ReplayDetailsWindow timelineSync) : base($"Replay timeline: {replay.Path} @ {enc.Time.Start:O}", true, new(1600, 1000))
+    public ReplayTimelineWindow(Replay replay, Replay.Encounter enc, BitMask showPlayers, PlanDatabase planDB, ReplayDetailsWindow timelineSync) : base($"回放时间轴：{replay.Path} @ {enc.Time.Start:O}", true, new(1600, 1000))
     {
         _encounter = enc;
         _timelineSync = timelineSync;
@@ -36,12 +36,12 @@ sealed class ReplayTimelineWindow : UIWindow
 
     public override void Draw()
     {
-        if (ImGui.Button("配置"))
+        if (UIMisc.M3Button("配置"))
         {
             ImGui.OpenPopup("config");
         }
         ImGui.SameLine();
-        if (ImGui.Button($"Save {(_colPlayers.AnyPlanModified ? "all changes" : "(no changes)")}"))
+        if (UIMisc.M3Button($"保存{(_colPlayers.AnyPlanModified ? "所有更改" : "（无更改）")}##save_plans"))
         {
             _colPlayers.SaveAll();
         }
@@ -50,31 +50,45 @@ sealed class ReplayTimelineWindow : UIWindow
         _timeline.CurrentTime = t;
         _timeline.Draw();
         if (_timeline.CurrentTime != t)
+        {
             _timelineSync.CurrentTime = _encounter.Time.Start.AddSeconds(_timeline.CurrentTime.Value);
+        }
 
         using var config = ImRaii.Popup("config");
         if (config)
+        {
             DrawConfig();
+        }
     }
 
     private void DrawConfig()
     {
-        UICombo.Enum("State text", ref _colStates.TextDisplay);
-        foreach (var _ in _configTree.Node("Enemy casts columns"))
+        UICombo.Enum("状态文字", ref _colStates.TextDisplay);
+        foreach (var _ in _configTree.Node("敌人读条列"))
+        {
             _colCastEvents.DrawConfig(_configTree);
-        foreach (var n in _configTree.Node("Enemy details"))
+        }
+
+        foreach (var n in _configTree.Node("敌人详情"))
+        {
             _colEnemies.DrawConfig(_configTree);
-        foreach (var n in _configTree.Node("Player details"))
+        }
+
+        foreach (var n in _configTree.Node("玩家详情"))
+        {
             _colPlayers.DrawConfig(_configTree);
+        }
     }
 
     private (StateMachineTree, List<int>) BuildStateData(Replay.Encounter enc)
     {
         // build state tree with expected timings
-        var m = BossModuleRegistry.CreateModuleForTimeline(enc.OID) ?? throw new ArgumentException($"Encounter module not available");
+        var m = BossModuleRegistry.CreateModuleForTimeline(enc.OID) ?? throw new ArgumentException($"战斗模块不可用");
         Dictionary<uint, (StateMachine.State state, StateMachine.State? pred)> stateLookup = [];
         foreach (var p in m.StateMachine.Phases)
+        {
             GatherStates(stateLookup, p.InitialState, null);
+        }
 
         // update state durations to match replay data; we don't touch unvisited states, however we set 'skipped' state durations to 0
         var stateEnter = enc.Time.Start;
@@ -93,9 +107,17 @@ sealed class ReplayTimelineWindow : UIWindow
         }
 
         var tree = new StateMachineTree(m.StateMachine);
-        var phaseBranches = Enumerable.Repeat(0, m.StateMachine.Phases.Count).ToList();
+        var phaseBranches = new List<int>(m.StateMachine.Phases.Count);
+        for (var i = 0; i < m.StateMachine.Phases.Count; ++i)
+        {
+            phaseBranches.Add(0);
+        }
+
         List<float> phaseTimings = [];
-        phaseTimings.AddRange(Enumerable.Repeat(0.0f, m.StateMachine.Phases.Count));
+        for (var i = 0; i < m.StateMachine.Phases.Count; ++i)
+        {
+            phaseTimings.Add(0.0f);
+        }
 
         var phaseEnter = enc.Time.Start;
         foreach (var p in enc.Phases)
@@ -113,7 +135,11 @@ sealed class ReplayTimelineWindow : UIWindow
     {
         res[start.ID] = (start, pred);
         if (start.NextStates != null)
+        {
             foreach (var succ in start.NextStates)
+            {
                 GatherStates(res, succ, start);
+            }
+        }
     }
 }

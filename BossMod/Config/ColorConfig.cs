@@ -1,8 +1,11 @@
-﻿namespace BossMod;
+using Dalamud.Interface;
+
+namespace BossMod;
 
 [ConfigDisplay(Name = "配色方案", Order = -1)]
 public sealed class ColorConfig : ConfigNode
 {
+    [SectionStart("场地", icon: FontAwesomeIcon.Bullseye)]
     [PropertyDisplay("竞技场：背景")]
     public Color ArenaBackground = new(0xc00f0f0f);
 
@@ -28,9 +31,6 @@ public sealed class ColorConfig : ConfigNode
     [PropertyDisplay("竞技场：非敌人重要对象（不可选中的连线起点、可交互对象等）")]
     public Color ArenaObject = new(0xff0080ff);
 
-    [PropertyDisplay("竞技场：玩家角色")]
-    public Color ArenaPC = new(0xff00ff00);
-
     [PropertyDisplay("竞技场：陷阱")]
     public Color ArenaTrap = new(0x80000080);
 
@@ -48,6 +48,12 @@ public sealed class ColorConfig : ConfigNode
 
     [PropertyDisplay("竞技场：其他")]
     public Color[] ArenaOther = [new(0xffff0080), new(0xff8080ff), new(0xff80ff80), new(0xffff8040), new(0xff40c0c0), new(0x40008080), new(0xffffff00), new(0xffff8000), new(0xffffa080)];
+
+    [PropertyDisplay("轮廓和阴影")]
+    public Color Shadows = new(0xFF000000);
+
+    [PropertyDisplay("竞技场：玩家角色")]
+    public Color ArenaPC = new(0xff00ff00);
 
     [PropertyDisplay("竞技场：有趣的玩家，对机制很重要")]
     public Color ArenaPlayerInteresting = new(0xffc0c0c0);
@@ -75,9 +81,6 @@ public sealed class ColorConfig : ConfigNode
 
     [PropertyDisplay("竞技场：通用/无关焦点目标")]
     public Color ArenaPlayerGenericFocus = Color.FromComponents(0, 255, 255);
-
-    [PropertyDisplay("轮廓和阴影")]
-    public Color Shadows = new(0xFF000000);
 
     [PropertyDisplay("标记：A")]
     public Color WaymarkA = new(0xff964ee5);
@@ -118,6 +121,7 @@ public sealed class ColorConfig : ConfigNode
     [PropertyDisplay("位置颜色")]
     public Color[] PositionalColors = [new(0xff00ff00), new(0xff0000ff), new(0xffffffff), new(0xff00ffff)];
 
+    [SectionStart("技能冷却规划", icon: FontAwesomeIcon.CalendarAlt)]
     [PropertyDisplay("规划器：背景")]
     public Color PlannerBackground = new(0x80362b00);
 

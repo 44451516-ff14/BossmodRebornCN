@@ -43,7 +43,7 @@ jobs:
         run: dotnet build --no-restore -c Release BossMod/BossModReborn.csproj --output .\build\
 
       - name: Cleanup Build Output
-        run: Get-ChildItem .\build\* -Exclude BossModReborn.*,DefaultRotationPresets.json,PInvoke.User32.dll | Remove-Item -Force -Recurse
+        run: Get-ChildItem .\build\* -Exclude BossModReborn.*,RebornMaterial.dll,RebornPresets.json,PInvoke.User32.dll | Remove-Item -Force -Recurse
 
       - name: Zip Plugin
         run: |

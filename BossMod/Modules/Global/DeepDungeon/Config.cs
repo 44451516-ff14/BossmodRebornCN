@@ -37,9 +37,6 @@ public sealed class AutoDDConfig : ConfigNode
     [PropertyDisplay("自动怪物目标行为")]
     public ClearBehavior AutoClear = ClearBehavior.Leveling;
 
-    [PropertyDisplay("在非首领楼层禁用持续伤害DOT技能（仅影响 VBM 自动旋转）")]
-    public bool ForbidDOTs = false;
-
     [PropertyDisplay("暂停导航前的最大拉怪数量（0 = 战斗中不进行导航）")]
     [PropertySlider(0, 15)]
     public int MaxPull = 0;
@@ -73,6 +70,7 @@ public sealed class AutoDDConfig : ConfigNode
 
 
             for (var i = 1; i < (int)PomanderID.Count; ++i)
+            {
                 using (ImRaii.PushId($"pom{i}"))
                 {
                     var row = Service.LuminaRow<DeepDungeonItem>((uint)i)!.Value;
@@ -85,10 +83,16 @@ public sealed class AutoDDConfig : ConfigNode
                         Modified.Fire();
                     }
                     if (ImGui.IsItemHovered())
+                    {
                         ImGui.SetTooltip(row.Name.ToString());
+                    }
+
                     if (i % 8 > 0)
+                    {
                         ImGui.SameLine();
+                    }
                 }
+            }
 
             ImGui.Text(""); // undo last sameline
         }

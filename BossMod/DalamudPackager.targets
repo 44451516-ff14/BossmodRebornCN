@@ -56,16 +56,18 @@
       <_LocalPackageFiles Include="$(OutputPath)$(AssemblyName).dll" />
       <_LocalPackageFiles Include="$(OutputPath)$(AssemblyName).deps.json" />
       <_LocalPackageFiles Include="$(OutputPath)$(AssemblyName).json" />
-      <_LocalPackageFiles Include="$(OutputPath)DefaultRotationPresets.json" />
+      <_LocalPackageFiles Include="$(OutputPath)RebornMaterial.dll" />
+      <_LocalPackageFiles Include="$(OutputPath)RebornPresets.json" />
     </ItemGroup>
 
     <Copy SourceFiles="@(_LocalPackageFiles)" DestinationFolder="$(LocalPackageDir)" SkipUnchangedFiles="false" />
 
-    <Exec Command="powershell -NoLogo -NoProfile -Command &quot;$ErrorActionPreference = 'Stop'; Compress-Archive -LiteralPath @('$(LocalPackageDir)$(AssemblyName).dll','$(LocalPackageDir)$(AssemblyName).deps.json','$(LocalPackageDir)$(AssemblyName).json','$(LocalPackageDir)DefaultRotationPresets.json') -DestinationPath '$(LocalPackageZip)' -Force&quot;" />
+    <Exec Command="powershell -NoLogo -NoProfile -Command &quot;$ErrorActionPreference = 'Stop'; Compress-Archive -LiteralPath @('$(LocalPackageDir)$(AssemblyName).dll','$(LocalPackageDir)$(AssemblyName).deps.json','$(LocalPackageDir)$(AssemblyName).json','$(LocalPackageDir)RebornMaterial.dll','$(LocalPackageDir)RebornPresets.json') -DestinationPath '$(LocalPackageZip)' -Force&quot;" />
 
     <ItemGroup>
       <_LocalPackageLooseFilesToDelete Include="$(LocalPackageDir)$(AssemblyName).dll" />
       <_LocalPackageLooseFilesToDelete Include="$(LocalPackageDir)$(AssemblyName).deps.json" />
+      <_LocalPackageLooseFilesToDelete Include="$(LocalPackageDir)RebornMaterial.dll" />
     </ItemGroup>
 
     <Delete Files="@(_LocalPackageLooseFilesToDelete)" ContinueOnError="true" />

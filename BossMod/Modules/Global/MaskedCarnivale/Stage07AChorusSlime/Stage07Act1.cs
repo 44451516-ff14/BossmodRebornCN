@@ -51,7 +51,7 @@ public sealed class Stage07Act1 : BossModule
         ActivateComponent<SlimeExplosion>();
         _prePullHints =
         [
-            $"For this stage the spells Sticky Tongue and Snort are recommended. Use them to pull or push Slimes close to Ice Sprites. Then hit the slime from a distance with anything but fire spells to set of an explosion.",
+            $"推荐携带黏舌和鼻息，把史莱姆拉到或推到冰元精旁，再从远处用非火属性魔法攻击史莱姆，引发爆炸。",
             $"Hit the {PrimaryActor.Name} from a safe distance to win this act."
         ];
     }

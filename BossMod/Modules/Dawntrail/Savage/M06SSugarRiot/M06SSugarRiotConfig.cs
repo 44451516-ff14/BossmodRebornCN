@@ -8,7 +8,7 @@ public sealed class M06SSugarRiotConfig() : ConfigNode
     [PropertyDisplay("启用自定义优先级列表", tooltip: "如果禁用，下面的小怪阶段优先级列表将不会被使用。")]
     public bool EnablePriorityList = true;
 
-    [PropertyDisplay("自动循环的小怪阶段优先级（从高到低）")]
+    [PropertyDisplay("小怪阶段的目标优先级（从高到低）")]
     [PropertyStringOrder(["Sugar Riot", "Mu P1", "Yan P1", "Gimme Cat P1", "Mu P2", "Feather Ray NW", "Feather Ray NE", "Yan P3", "Gimme Cat P3", "Jabberwock P3",
         "Feather Ray SW", "Feather Ray SE", "Mu P4", "Gimme Cat P4", "Jabberwock P4", "Yan P4"])]
     public int[] AddsPriorityOrder = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
@@ -20,12 +20,16 @@ public sealed class M06SSugarRiotConfig() : ConfigNode
             var labelAttr = field.Display;
             var reorderAttr = field.StringOrder;
             if (labelAttr == null || reorderAttr == null || field.FieldType != typeof(int[]))
+            {
                 continue;
+            }
 
             var indices = (int[]?)field.Getter(this);
             var values = reorderAttr.Values;
             if (indices == null || indices.Length != values.Length)
+            {
                 continue;
+            }
 
             ImGui.TextUnformatted(labelAttr.Label + ":");
             var lenI = indices.Length;
