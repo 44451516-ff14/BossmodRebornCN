@@ -1,4 +1,4 @@
-﻿using Dalamud.Bindings.ImGui;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using RebornMaterial;
@@ -15,7 +15,7 @@ static class ComponentInspector
 
     public static int Summarize(BossComponent c, int slot, Actor actor, DateTime now, List<string> list)
     {
-        string In(DateTime t) => t == default ? "no time" : $"in {(t - now).TotalSeconds:f2}s";
+        string In(DateTime t) => t == default ? "未设时间" : $"{(t - now).TotalSeconds:f2} 秒后";
         var active = -1;
         try
         {
@@ -26,25 +26,25 @@ static class ComponentInspector
                     active = aoes.Length;
                     foreach (var aoe in aoes)
                     {
-                        list.Add($"AOE {aoe.Shape} at {aoe.Origin}, rotation {aoe.Rotation}, {In(aoe.Activation)}{(aoe.Risky ? "" : ", not risky")}{(aoe.Check(actor.Position) ? ", covers the POV player" : "")}");
+                        list.Add($"AOE {aoe.Shape} 位于 {aoe.Origin}，朝向 {aoe.Rotation}，{In(aoe.Activation)}{(aoe.Risky ? "" : "，无危险")}{(aoe.Check(actor.Position) ? "，覆盖当前视角玩家" : "")}");
                     }
                     break;
                 case Components.GenericStackSpread ss:
                     active = ss.Stacks.Count + ss.Spreads.Count;
                     foreach (var s in ss.Stacks)
                     {
-                        list.Add($"Stack on {s.Target.Name} [{s.Target.InstanceID & 0xFFFF:X4}], radius {s.Radius}, {s.MinSize}-{(s.MaxSize == int.MaxValue ? "any" : s.MaxSize.ToString())} players, {In(s.Activation)}");
+                        list.Add($"分摊目标 {s.Target.Name} [{s.Target.InstanceID & 0xFFFF:X4}]，半径 {s.Radius}，{s.MinSize}-{(s.MaxSize == int.MaxValue ? "不限" : s.MaxSize.ToString())} 人，{In(s.Activation)}");
                     }
                     foreach (var s in ss.Spreads)
                     {
-                        list.Add($"Spread on {s.Target.Name} [{s.Target.InstanceID & 0xFFFF:X4}], radius {s.Radius}, {In(s.Activation)}");
+                        list.Add($"分散目标 {s.Target.Name} [{s.Target.InstanceID & 0xFFFF:X4}]，半径 {s.Radius}，{In(s.Activation)}");
                     }
                     break;
                 case Components.GenericBaitAway ba:
                     active = ba.CurrentBaits.Count;
                     foreach (var b in ba.CurrentBaits)
                     {
-                        list.Add($"Bait {b.Shape} from {b.Source.OID:X} [{b.Source.InstanceID & 0xFFFF:X4}] to {b.Target.Name}, rotation {b.Rotation}, {In(b.Activation)}");
+                        list.Add($"引导 {b.Shape}，从 {b.Source.OID:X} [{b.Source.InstanceID & 0xFFFF:X4}] 到 {b.Target.Name}，朝向 {b.Rotation}，{In(b.Activation)}");
                     }
                     break;
                 case Components.GenericGaze gz:
@@ -52,32 +52,32 @@ static class ComponentInspector
                     active = eyes.Length;
                     foreach (var e in eyes)
                     {
-                        list.Add($"{(e.Inverted ? "Inverted gaze" : "Gaze")} at {e.Position}, {In(e.Activation)}");
+                        list.Add($"{(e.Inverted ? "反向视线" : "视线")}，位置 {e.Position}，{In(e.Activation)}");
                     }
                     break;
                 case Components.ThinIce:
-                    list.Add("Thin ice: knockbacks are simulated in game only");
+                    list.Add("薄冰：仅在游戏中模拟击退");
                     break;
                 case Components.GenericKnockback kb:
                     var knockbacks = kb.ActiveKnockbacks(slot, actor);
                     active = knockbacks.Length;
                     foreach (var k in knockbacks)
                     {
-                        list.Add($"Knockback {k.Kind} from {k.Origin}, distance {k.Distance}, direction {k.Direction}, {In(k.Activation)}");
+                        list.Add($"击退 {k.Kind}，起点 {k.Origin}，距离 {k.Distance}，方向 {k.Direction}，{In(k.Activation)}");
                     }
                     break;
                 case Components.GenericTowers tw:
                     active = tw.Towers.Count;
                     foreach (var t in tw.Towers)
                     {
-                        list.Add($"Tower {Inline(t, now)}");
+                        list.Add($"塔 {Inline(t, now)}");
                     }
                     break;
             }
 
             if (c is Components.CastCounter cc)
             {
-                list.Add($"Counts {ActionName(c, cc.WatchedAction)}: {cc.NumCasts} so far");
+                list.Add($"{ActionName(c, cc.WatchedAction)}：已施放 {cc.NumCasts} 次");
             }
             else if (c is Components.CastCounterMulti cm)
             {
@@ -86,12 +86,12 @@ static class ComponentInspector
                 {
                     names.Add(ActionName(c, aid));
                 }
-                list.Add($"Counts {string.Join(", ", names)}: {cm.NumCasts} so far");
+                list.Add($"{string.Join(", ", names)}：已施放 {cm.NumCasts} 次");
             }
         }
         catch (Exception ex)
         {
-            list.Add($"Could not read the component: {ex.GetType().Name}: {ex.Message}");
+            list.Add($"无法读取组件：{ex.GetType().Name}：{ex.Message}");
             active = -1;
         }
         return active;
@@ -161,7 +161,7 @@ static class ComponentInspector
         if (value is IEnumerable enumerable and not string)
         {
             var count = CountOf(value);
-            using var node = M3Tree.Node($"##{id}", $"{name}", icon: FontAwesomeIcon.List, trailing: count >= 0 ? $"{count} items" : null, tooltip: "");
+            using var node = M3Tree.Node($"##{id}", $"{name}", icon: FontAwesomeIcon.List, trailing: count >= 0 ? $"{count} 项" : null, tooltip: "");
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem))
             {
                 M3Tooltip.Show(TypeName(type));
@@ -189,11 +189,11 @@ static class ComponentInspector
             }
             if (more > 0)
             {
-                M3Text.Draw($"... {more} more", M3TextStyle.Muted);
+                M3Text.Draw($"…另有 {more} 项", M3TextStyle.Muted);
             }
             if (index == 0)
             {
-                M3Text.Draw("empty", M3TextStyle.Muted);
+                M3Text.Draw("空", M3TextStyle.Muted);
             }
             return;
         }
@@ -257,14 +257,14 @@ static class ComponentInspector
     private static string Format(object? value, DateTime now) => value switch
     {
         null => "null",
-        DateTime t => t == default ? "default" : $"{(t - now).TotalSeconds:+0.00;-0.00;0.00}s from now",
+        DateTime t => t == default ? "default" : $"相距当前时刻 {(t - now).TotalSeconds:+0.00;-0.00;0.00} 秒",
         float f => f.ToString("0.###"),
         double d => d.ToString("0.###"),
-        Actor a => $"{a} [{a.InstanceID & 0xFFFF:X4}] at {a.Position}{(a.IsDead ? ", dead" : "")}",
+        Actor a => $"{a} [{a.InstanceID & 0xFFFF:X4}] 位于 {a.Position}{(a.IsDead ? "，已死亡" : "")}",
         BossModule m => m.GetType().Name,
         BossComponent c => c.GetType().Name,
         ArenaBounds b => $"{b.GetType().Name} R={b.Radius:f2}",
-        Delegate del => $"delegate {del.Method.Name}",
+        Delegate del => $"委托 {del.Method.Name}",
         _ => value.ToString() ?? ""
     };
 

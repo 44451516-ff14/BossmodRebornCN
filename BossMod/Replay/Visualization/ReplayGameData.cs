@@ -1,4 +1,4 @@
-﻿namespace BossMod.Replays.Visualization;
+namespace BossMod.Replays.Visualization;
 
 static class ReplayGameData
 {
@@ -57,14 +57,14 @@ static class ReplayGameData
         var row = Service.LuminaRow<Lumina.Excel.Sheets.Action>(id);
         if (row == null)
         {
-            return $"Action {id}: no game data";
+            return $"技能 {id}：无游戏数据";
         }
 
         var a = row.Value;
         var sb = new StringBuilder();
         sb.Append($"{ActionName(id)} ({id})");
-        sb.Append($"\nShape: {Analysis.AbilityInfo.DescribeShape(a)} (cast type {a.CastType}, range {a.EffectRange}, width {a.XAxisModifier})");
-        sb.Append($"\nCast: {a.Cast100ms * 0.1f:f1}s{(a.ExtraCastTime100ms > 0 ? $" + {a.ExtraCastTime100ms * 0.1f:f1}s" : "")}, target range {a.Range}");
+        sb.Append($"\n形状：{Analysis.AbilityInfo.DescribeShape(a)}（施法类型 {a.CastType}，范围 {a.EffectRange}，宽度 {a.XAxisModifier}）");
+        sb.Append($"\n读条：{a.Cast100ms * 0.1f:f1}s{(a.ExtraCastTime100ms > 0 ? $" + {a.ExtraCastTime100ms * 0.1f:f1}s" : "")}，目标距离 {a.Range}");
         var category = a.ActionCategory.ValueNullable?.Name.ToString();
         if (!string.IsNullOrEmpty(category))
         {
@@ -73,7 +73,7 @@ static class ReplayGameData
         var omen = a.Omen.ValueNullable?.Path.ToString();
         if (!string.IsNullOrEmpty(omen))
         {
-            sb.Append($"\nOmen: {omen}");
+            sb.Append($"\n预警：{omen}");
         }
         return sb.ToString();
     }
@@ -89,27 +89,27 @@ static class ReplayGameData
         var row = Service.LuminaRow<Lumina.Excel.Sheets.Status>(id);
         if (row == null)
         {
-            return $"Status {id}: no game data";
+            return $"状态 {id}：无游戏数据";
         }
 
         var s = row.Value;
         var category = s.StatusCategory switch
         {
-            1 => "beneficial",
-            2 => "detrimental",
-            _ => $"category {s.StatusCategory}"
+            1 => "增益",
+            2 => "减益",
+            _ => $"分类 {s.StatusCategory}"
         };
         var description = s.Description.ToString();
         if (description.Length > 240)
         {
             description = string.Concat(description.AsSpan(0, 237), "...");
         }
-        return $"{StatusName(id)} ({id})\n{category}{(s.CanDispel ? ", dispellable" : "")}{(s.MaxStacks > 0 ? $", up to {s.MaxStacks} stacks" : "")}{(description.Length > 0 ? $"\n{description}" : "")}";
+        return $"{StatusName(id)} ({id})\n{category}{(s.CanDispel ? "，可驱散" : "")}{(s.MaxStacks > 0 ? $"，最多 {s.MaxStacks} 层" : "")}{(description.Length > 0 ? $"\n{description}" : "")}";
     }
 
     private static string BuildYell(uint id)
     {
         var text = Service.LuminaRow<Lumina.Excel.Sheets.NpcYell>(id)?.Text.ToString() ?? "";
-        return text.Length > 0 ? text : $"yell #{id}";
+        return text.Length > 0 ? text : $"喊话 #{id}";
     }
 }

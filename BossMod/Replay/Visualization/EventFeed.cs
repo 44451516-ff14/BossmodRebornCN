@@ -1,4 +1,4 @@
-﻿using Dalamud.Bindings.ImGui;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using RebornMaterial;
@@ -39,26 +39,26 @@ sealed class EventFeed(Replay replay) : IDisposable
 
     private static readonly (Kind Kind, string Label, FontAwesomeIcon Icon, string Tooltip)[] _kinds =
     [
-        (Kind.Cast, "Casts", FontAwesomeIcon.Bolt, "Enemy casts: cast time, target or location, rotation; cancelled and interruptible casts are marked"),
-        (Kind.Action, "Actions", FontAwesomeIcon.Crosshairs, "Resolved enemy actions with how many party members they hit"),
-        (Kind.Status, "Statuses", FontAwesomeIcon.Tag, "Statuses gained from enemies or the environment"),
-        (Kind.Spawn, "Spawns", FontAwesomeIcon.PlusCircle, "Enemies, helpers and objects appearing"),
-        (Kind.Targetable, "Targetable", FontAwesomeIcon.Bullseye, "Actors becoming targetable or untargetable"),
-        (Kind.Death, "Deaths", FontAwesomeIcon.SkullCrossbones, "Players and enemies dying"),
-        (Kind.Tether, "Tethers", FontAwesomeIcon.Link, "Tethers between actors"),
-        (Kind.Icon, "Icons", FontAwesomeIcon.Star, "Head markers"),
-        (Kind.MapEffect, "Map effects", FontAwesomeIcon.Map, "Arena changes by index and state"),
-        (Kind.Director, "Director", FontAwesomeIcon.Film, "Director updates, without the frequent bookkeeping ones"),
-        (Kind.Objects, "Objects", FontAwesomeIcon.Cube, "Event object animations and event states"),
-        (Kind.Yell, "Yells", FontAwesomeIcon.CommentDots, "NPC yells with their text"),
-        (Kind.Model, "Models", FontAwesomeIcon.Male, "Enemy model and animation state changes"),
-        (Kind.Zone, "Zones", FontAwesomeIcon.Globe, "Zone changes")
+        (Kind.Cast, "读条", FontAwesomeIcon.Bolt, "敌方读条：读条时间、目标或位置、朝向，标记已取消和可打断的读条"),
+        (Kind.Action, "技能", FontAwesomeIcon.Crosshairs, "已结算的敌方技能及其命中的队员人数"),
+        (Kind.Status, "状态", FontAwesomeIcon.Tag, "来自敌人或环境的状态"),
+        (Kind.Spawn, "出现", FontAwesomeIcon.PlusCircle, "出现的敌人、辅助对象和物体"),
+        (Kind.Targetable, "可选中状态", FontAwesomeIcon.Bullseye, "对象变为可选中或不可选中"),
+        (Kind.Death, "死亡", FontAwesomeIcon.SkullCrossbones, "玩家和敌人死亡"),
+        (Kind.Tether, "连线", FontAwesomeIcon.Link, "对象之间的连线"),
+        (Kind.Icon, "图标", FontAwesomeIcon.Star, "头顶标记"),
+        (Kind.MapEffect, "地图效果", FontAwesomeIcon.Map, "按索引和状态显示场地变化"),
+        (Kind.Director, "副本控制器", FontAwesomeIcon.Film, "副本控制器更新，不含频繁的例行记录"),
+        (Kind.Objects, "物体", FontAwesomeIcon.Cube, "事件物体的动画和事件状态"),
+        (Kind.Yell, "喊话", FontAwesomeIcon.CommentDots, "NPC 喊话及内容"),
+        (Kind.Model, "模型", FontAwesomeIcon.Male, "敌方模型和动画状态变化"),
+        (Kind.Zone, "区域", FontAwesomeIcon.Globe, "区域变化")
     ];
 
     private static readonly M3Segment[] _scopeSegments =
     [
-        new("This pull", FontAwesomeIcon.Flag, "Only the pull under the playhead"),
-        new("Whole log", FontAwesomeIcon.File, "Everything in the log")
+        new("本场战斗", FontAwesomeIcon.Flag, "仅显示当前播放位置所在的战斗"),
+        new("整份日志", FontAwesomeIcon.File, "日志中的所有内容")
     ];
 
     private const double FoldWindow = 0.35;
@@ -91,19 +91,19 @@ sealed class EventFeed(Replay replay) : IDisposable
         }
 
         ImGui.SameLine(0f, M3.Space2);
-        if (M3Widgets.Chip("##feed_follow", "Follow playhead", _follow, FontAwesomeIcon.Crosshairs, "Keep the row at the playhead in view"))
+        if (M3Widgets.Chip("##feed_follow", "跟随播放位置", _follow, FontAwesomeIcon.Crosshairs, "始终显示当前播放位置对应的行"))
         {
             _follow = !_follow;
             _lastCurrent = -1;
         }
 
         ImGui.SameLine(0f, M3.Space2);
-        M3TextField.Draw("##feed_search", "Search events", ref _search, MathF.Max(120f * scale, MathF.Min(320f * scale, ImGui.GetContentRegionAvail().X)));
+        M3TextField.Draw("##feed_search", "搜索事件", ref _search, MathF.Max(120f * scale, MathF.Min(320f * scale, ImGui.GetContentRegionAvail().X)));
 
         var pull = _wholeLog ? null : playheadPull;
         if (!_wholeLog && pull == null)
         {
-            M3Text.Draw("The playhead is not in a pull, so the whole log is shown.", M3TextStyle.Muted);
+            M3Text.Draw("当前播放位置不在战斗中，正在显示整份日志。", M3TextStyle.Muted);
         }
 
         var task = GetFeed(pull);
@@ -111,13 +111,13 @@ sealed class EventFeed(Replay replay) : IDisposable
         {
             ImGui.Dummy(new(0f, M3.Space2));
             M3Widgets.LinearProgressIndeterminate(new(MathF.Min(320f * scale, ImGui.GetContentRegionAvail().X), 4f * scale));
-            M3Text.Draw("Building the event list...", M3TextStyle.Muted);
+            M3Text.Draw("正在生成事件列表…", M3TextStyle.Muted);
             return;
         }
 
         if (!task.IsCompletedSuccessfully)
         {
-            M3Text.Draw($"Building the event list failed: {task.Exception?.InnerException?.Message}", M3TextStyle.Muted);
+            M3Text.Draw($"生成事件列表失败：{task.Exception?.InnerException?.Message}", M3TextStyle.Muted);
             return;
         }
 
@@ -129,7 +129,7 @@ sealed class EventFeed(Replay replay) : IDisposable
         var avail = ImGui.GetContentRegionAvail();
         if (_filtered.Count == 0)
         {
-            M3Widgets.EmptyState("##feed_empty", "No events match", feed.Rows.Count == 0 ? "Nothing happened in this range." : "Clear the search or turn categories back on.", FontAwesomeIcon.Filter);
+            M3Widgets.EmptyState("##feed_empty", "没有匹配的事件", feed.Rows.Count == 0 ? "此时间段内没有事件。" : "请清空搜索或重新开启事件分类。", FontAwesomeIcon.Filter);
             return;
         }
 
@@ -141,9 +141,9 @@ sealed class EventFeed(Replay replay) : IDisposable
         }
 
         ImGui.TableSetupScrollFreeze(0, 1);
-        ImGui.TableSetupColumn("Time", ImGuiTableColumnFlags.WidthFixed, 72f * scale);
-        ImGui.TableSetupColumn("Type", ImGuiTableColumnFlags.WidthFixed, 84f * scale);
-        ImGui.TableSetupColumn("Event", ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableSetupColumn("时间", ImGuiTableColumnFlags.WidthFixed, 72f * scale);
+        ImGui.TableSetupColumn("类型", ImGuiTableColumnFlags.WidthFixed, 84f * scale);
+        ImGui.TableSetupColumn("事件", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableHeadersRow();
 
         var current = CurrentIndex(feed, now);
@@ -177,7 +177,7 @@ sealed class EventFeed(Replay replay) : IDisposable
                 }
                 if (ImGui.IsItemHovered())
                 {
-                    M3Tooltip.Show($"{row.Tooltip}\n\nClick to jump here");
+                    M3Tooltip.Show($"{row.Tooltip}\n\n点击跳转到此处");
                 }
 
                 ImGui.TableNextColumn();
@@ -369,7 +369,7 @@ sealed class EventFeed(Replay replay) : IDisposable
                     {
                         if (dead && InRange(t))
                         {
-                            Add(t, Kind.Death, $"{Name(p, t)} died", Pos(p, t), $"{Name(p, t)} [{Short(p)}] died at {Pos(p, t)}");
+                            Add(t, Kind.Death, $"{Name(p, t)} 死亡", Pos(p, t), $"{Name(p, t)} [{Short(p)}] 死亡位置 {Pos(p, t)}");
                         }
                     }
                 }
@@ -383,10 +383,10 @@ sealed class EventFeed(Replay replay) : IDisposable
                     continue;
                 }
                 var name = Name(p, c.Time.Start);
-                var target = c.Target == p ? "self" : c.Target != null ? Name(c.Target, c.Time.Start) : $"location ({c.Location.X:f1}, {c.Location.Z:f1})";
+                var target = c.Target == p ? "自身" : c.Target != null ? Name(c.Target, c.Time.Start) : $"位置 ({c.Location.X:f1}, {c.Location.Z:f1})";
                 var cancelled = c.Time.Duration < c.ExpectedCastTime - 0.5f;
-                Add(c.Time.Start, Kind.Cast, $"{name} casts {Aid(c.ID, c.Time.Start)}", $"{c.ExpectedCastTime:f1}s -> {target}, rotation {c.Rotation.Deg:f0}°{(cancelled ? $", cancelled after {c.Time.Duration:f1}s" : "")}{(c.Interruptible ? ", interruptible" : "")}  [{Short(p)}] {Pos(p, c.Time.Start)}",
-                    ReplayGameData.ActionInfo(c.ID.ID) + $"\n\nCaster: {name} [{Short(p)}] at {Pos(p, c.Time.Start)}\nTarget: {target}");
+                Add(c.Time.Start, Kind.Cast, $"{name} 读条 {Aid(c.ID, c.Time.Start)}", $"{c.ExpectedCastTime:f1}s -> {target}，朝向 {c.Rotation.Deg:f0}°{(cancelled ? $"，在 {c.Time.Duration:f1} 秒后取消" : "")}{(c.Interruptible ? "，可打断" : "")}  [{Short(p)}] {Pos(p, c.Time.Start)}",
+                    ReplayGameData.ActionInfo(c.ID.ID) + $"\n\n施法者：{name} [{Short(p)}]，位置 {Pos(p, c.Time.Start)}\n目标：{target}");
             }
 
             if (p.Type is ActorType.Enemy or ActorType.EventObj or ActorType.Helper or ActorType.Part or ActorType.Area or ActorType.EventNpc)
@@ -396,7 +396,7 @@ sealed class EventFeed(Replay replay) : IDisposable
                     if (InRange(w.Start) && w.Start > replay.Ops[0].Timestamp)
                     {
                         var at = w.Start.AddSeconds(0.05);
-                        Add(w.Start, Kind.Spawn, $"{Name(p, at)} spawns", $"{p.Type} [{Short(p)}] at {Pos(p, at)}", $"{Name(p, at)} [{Short(p)}], {p.Type}, OID {p.OID:X}\nSpawned at {Pos(p, at)}, existed for {w}");
+                        Add(w.Start, Kind.Spawn, $"{Name(p, at)} 出现", $"{p.Type} [{Short(p)}]，位置 {Pos(p, at)}", $"{Name(p, at)} [{Short(p)}]，{p.Type}，OID {p.OID:X}\n出现位置 {Pos(p, at)}，持续 {w}");
                     }
                 }
             }
@@ -405,7 +405,7 @@ sealed class EventFeed(Replay replay) : IDisposable
             {
                 if (InRange(t))
                 {
-                    Add(t, Kind.Targetable, $"{Name(p, t)} {(targetable ? "becomes targetable" : "becomes untargetable")}", $"[{Short(p)}] {Pos(p, t)}", $"{Name(p, t)} [{Short(p)}] {(targetable ? "became targetable" : "became untargetable")} at {Pos(p, t)}");
+                    Add(t, Kind.Targetable, $"{Name(p, t)} {(targetable ? "变为可选中" : "变为不可选中")}", $"[{Short(p)}] {Pos(p, t)}", $"{Name(p, t)} [{Short(p)}] {(targetable ? "变为可选中" : "变为不可选中")}，位置 {Pos(p, t)}");
                 }
             }
 
@@ -413,7 +413,7 @@ sealed class EventFeed(Replay replay) : IDisposable
             {
                 if (dead && InRange(t) && p.Type == ActorType.Enemy)
                 {
-                    Add(t, Kind.Death, $"{Name(p, t)} died", $"[{Short(p)}] {Pos(p, t)}", $"{Name(p, t)} [{Short(p)}] died at {Pos(p, t)}");
+                    Add(t, Kind.Death, $"{Name(p, t)} 死亡", $"[{Short(p)}] {Pos(p, t)}", $"{Name(p, t)} [{Short(p)}] 死亡位置 {Pos(p, t)}");
                 }
             }
 
@@ -421,7 +421,7 @@ sealed class EventFeed(Replay replay) : IDisposable
             {
                 if (InRange(t))
                 {
-                    Add(t, Kind.Objects, $"{Name(p, t)} animation {value:X8}", $"[{Short(p)}] {Pos(p, t)}", $"Event object animation {value >> 16:X4} {value & 0xFFFF:X4} on {Name(p, t)} [{Short(p)}] at {Pos(p, t)}");
+                    Add(t, Kind.Objects, $"{Name(p, t)} 动画 {value:X8}", $"[{Short(p)}] {Pos(p, t)}", $"事件物体动画 {value >> 16:X4} {value & 0xFFFF:X4}，对象 {Name(p, t)} [{Short(p)}]，位置 {Pos(p, t)}");
                 }
             }
 
@@ -429,7 +429,7 @@ sealed class EventFeed(Replay replay) : IDisposable
             {
                 if (InRange(t))
                 {
-                    Add(t, Kind.Objects, $"{Name(p, t)} event state {value}", $"[{Short(p)}] {Pos(p, t)}", $"Event state {value} on {Name(p, t)} [{Short(p)}] at {Pos(p, t)}");
+                    Add(t, Kind.Objects, $"{Name(p, t)} 事件状态 {value}", $"[{Short(p)}] {Pos(p, t)}", $"事件状态 {value}，对象 {Name(p, t)} [{Short(p)}]，位置 {Pos(p, t)}");
                 }
             }
         }
@@ -463,13 +463,13 @@ sealed class EventFeed(Replay replay) : IDisposable
             }
             if (a.Targets.Count > 8)
             {
-                hitNames.Append($" and {a.Targets.Count - 8} more");
+                hitNames.Append($" 等，另有 {a.Targets.Count - 8} 个目标");
             }
 
-            var main = a.MainTarget == a.Source ? "self" : a.MainTarget != null ? Name(a.MainTarget, a.Timestamp) : $"location ({a.TargetPos.X:f1}, {a.TargetPos.Z:f1})";
+            var main = a.MainTarget == a.Source ? "自身" : a.MainTarget != null ? Name(a.MainTarget, a.Timestamp) : $"位置 ({a.TargetPos.X:f1}, {a.TargetPos.Z:f1})";
             var srcName = Name(a.Source, a.Timestamp);
-            Add(a.Timestamp, Kind.Action, $"{srcName} uses {Aid(a.ID, a.Timestamp)}", $"-> {main}, hit {partyHits} of the party ({a.Targets.Count} targets)  [{Short(a.Source)}] {Pos(a.Source, a.Timestamp)}",
-                ReplayGameData.ActionInfo(a.ID.ID) + $"\n\nSource: {srcName} [{Short(a.Source)}] at {Pos(a.Source, a.Timestamp)}, rotation {a.Rotation.Deg:f0}°\nMain target: {main}\nHit: {(hitNames.Length > 0 ? hitNames.ToString() : "nobody")}");
+            Add(a.Timestamp, Kind.Action, $"{srcName} 使用 {Aid(a.ID, a.Timestamp)}", $"-> {main}，命中 {partyHits} 名队员（共 {a.Targets.Count} 个目标）  [{Short(a.Source)}] {Pos(a.Source, a.Timestamp)}",
+                ReplayGameData.ActionInfo(a.ID.ID) + $"\n\n来源：{srcName} [{Short(a.Source)}]，位置 {Pos(a.Source, a.Timestamp)}，朝向 {a.Rotation.Deg:f0}°\n主要目标：{main}\n命中：{(hitNames.Length > 0 ? hitNames.ToString() : "无人")}");
         }
 
         foreach (var st in replay.Statuses)
@@ -481,8 +481,8 @@ sealed class EventFeed(Replay replay) : IDisposable
             var statusName = InfoAt(st.Time.Start)?.StatusIDType?.GeneratedEnumName(st.ID) is { } sn ? $"{sn} ({st.ID})" : $"{ReplayGameData.StatusName(st.ID)} ({st.ID})";
             var onPlayer = IsPlayerLike(st.Target);
             var targetName = Name(st.Target, st.Time.Start);
-            Add(st.Time.Start, Kind.Status, $"{statusName} on {(onPlayer ? "player" : targetName)}", $"{(onPlayer ? targetName + ", " : "")}{st.InitialDuration:f1}s, extra {st.StartingExtra:X}, from {Name(st.Source, st.Time.Start)}",
-                ReplayGameData.StatusInfo(st.ID) + $"\n\nOn {targetName}, from {Name(st.Source, st.Time.Start)}\nInitial duration {st.InitialDuration:f1}s, lasted {st.Time}, extra {st.StartingExtra:X}");
+            Add(st.Time.Start, Kind.Status, $"{(onPlayer ? "玩家" : targetName)} 获得 {statusName}", $"{(onPlayer ? targetName + ", " : "")}{st.InitialDuration:f1} 秒，附加值 {st.StartingExtra:X}，来源 {Name(st.Source, st.Time.Start)}",
+                ReplayGameData.StatusInfo(st.ID) + $"\n\n目标 {targetName}，来源 {Name(st.Source, st.Time.Start)}\n初始时长 {st.InitialDuration:f1} 秒，实际持续 {st.Time}，附加值 {st.StartingExtra:X}");
         }
 
         foreach (var t in replay.Tethers)
@@ -492,10 +492,10 @@ sealed class EventFeed(Replay replay) : IDisposable
                 continue;
             }
             var id = InfoAt(t.Time.Start)?.TetherIDType?.GeneratedEnumName(t.ID) is { } tn ? $"{tn} ({t.ID})" : $"{t.ID}";
-            var src = IsPlayerLike(t.Source) ? "player" : Name(t.Source, t.Time.Start);
-            var dst = IsPlayerLike(t.Target) ? "player" : Name(t.Target, t.Time.Start);
-            Add(t.Time.Start, Kind.Tether, $"Tether {id} {src} -> {dst}", $"{Name(t.Source, t.Time.Start)} -> {Name(t.Target, t.Time.Start)} for {t.Time}",
-                $"Tether {id}\nFrom {Name(t.Source, t.Time.Start)} at {Pos(t.Source, t.Time.Start)}\nTo {Name(t.Target, t.Time.Start)} at {Pos(t.Target, t.Time.Start)}\nLasted {t.Time}");
+            var src = IsPlayerLike(t.Source) ? "玩家" : Name(t.Source, t.Time.Start);
+            var dst = IsPlayerLike(t.Target) ? "玩家" : Name(t.Target, t.Time.Start);
+            Add(t.Time.Start, Kind.Tether, $"连线 {id} {src} -> {dst}", $"{Name(t.Source, t.Time.Start)} -> {Name(t.Target, t.Time.Start)}，持续 {t.Time}",
+                $"连线 {id}\n起点 {Name(t.Source, t.Time.Start)}，位置 {Pos(t.Source, t.Time.Start)}\n终点 {Name(t.Target, t.Time.Start)}，位置 {Pos(t.Target, t.Time.Start)}\n持续 {t.Time}");
         }
 
         foreach (var icon in replay.Icons)
@@ -506,15 +506,15 @@ sealed class EventFeed(Replay replay) : IDisposable
             }
             var id = InfoAt(icon.Timestamp)?.IconIDType?.GeneratedEnumName(icon.ID) is { } inm ? $"{inm} ({icon.ID})" : $"{icon.ID}";
             var onPlayer = IsPlayerLike(icon.Source);
-            Add(icon.Timestamp, Kind.Icon, $"Icon {id} on {(onPlayer ? "player" : Name(icon.Source, icon.Timestamp))}", Name(icon.Source, icon.Timestamp),
-                $"Icon {id} on {Name(icon.Source, icon.Timestamp)} at {Pos(icon.Source, icon.Timestamp)}{(icon.Target != null && icon.Target != icon.Source ? $"\nTarget: {Name(icon.Target, icon.Timestamp)}" : "")}");
+            Add(icon.Timestamp, Kind.Icon, $"{(onPlayer ? "玩家" : Name(icon.Source, icon.Timestamp))} 的图标 {id}", Name(icon.Source, icon.Timestamp),
+                $"图标 {id}，对象 {Name(icon.Source, icon.Timestamp)}，位置 {Pos(icon.Source, icon.Timestamp)}{(icon.Target != null && icon.Target != icon.Source ? $"\n目标：{Name(icon.Target, icon.Timestamp)}" : "")}");
         }
 
         foreach (var m in replay.MapEffects)
         {
             if (InRange(m.Timestamp))
             {
-                Add(m.Timestamp, Kind.MapEffect, $"Map effect {m.Index:X2} = {m.State:X8}", "", $"Map effect index {m.Index:X2} ({m.Index}) set to {m.State:X8}\nHigh word {m.State >> 16:X4}, low word {m.State & 0xFFFF:X4}");
+                Add(m.Timestamp, Kind.MapEffect, $"地图效果 {m.Index:X2} = {m.State:X8}", "", $"地图效果索引 {m.Index:X2} ({m.Index}) 设为 {m.State:X8}\n高位字 {m.State >> 16:X4}，低位字 {m.State & 0xFFFF:X4}");
             }
         }
 
@@ -522,7 +522,7 @@ sealed class EventFeed(Replay replay) : IDisposable
         {
             if (InRange(d.Timestamp) && (d.UpdateID & 0xFFFFFFF0) is not (0x80000000 or 0x40000000))
             {
-                Add(d.Timestamp, Kind.Director, $"Director {d.UpdateID:X8}", $"{d.Param1:X} {d.Param2:X} {d.Param3:X} {d.Param4:X}", $"Director {d.DirectorID:X8} update {d.UpdateID:X8}\nParams {d.Param1:X}, {d.Param2:X}, {d.Param3:X}, {d.Param4:X}");
+                Add(d.Timestamp, Kind.Director, $"副本控制器 {d.UpdateID:X8}", $"{d.Param1:X} {d.Param2:X} {d.Param3:X} {d.Param4:X}", $"副本控制器 {d.DirectorID:X8} 更新 {d.UpdateID:X8}\n参数 {d.Param1:X}, {d.Param2:X}, {d.Param3:X}, {d.Param4:X}");
             }
         }
 
@@ -541,13 +541,13 @@ sealed class EventFeed(Replay replay) : IDisposable
             {
                 case ActorState.OpEventNpcYell yell when replay.FindParticipant(yell.InstanceID, yell.Timestamp) is { } yp && !IsPlayerLike(yp):
                     var text = ReplayGameData.Yell(yell.Message);
-                    Add(yell.Timestamp, Kind.Yell, $"{Name(yp, yell.Timestamp)}: \"{text}\"", $"yell {yell.Message}", $"{Name(yp, yell.Timestamp)} [{Short(yp)}] yells (NpcYell {yell.Message}):\n{text}");
+                    Add(yell.Timestamp, Kind.Yell, $"{Name(yp, yell.Timestamp)}: \"{text}\"", $"喊话 {yell.Message}", $"{Name(yp, yell.Timestamp)} [{Short(yp)}] 喊话（NpcYell {yell.Message}）：\n{text}");
                     break;
                 case ActorState.OpModelState model when replay.FindParticipant(model.InstanceID, model.Timestamp) is { } mp && mp.Type == ActorType.Enemy:
-                    Add(model.Timestamp, Kind.Model, $"{Name(mp, model.Timestamp)} model {model.Value.ModelState}/{model.Value.AnimState1}/{model.Value.AnimState2}", $"[{Short(mp)}]", $"Model state {model.Value.ModelState}, animation states {model.Value.AnimState1} and {model.Value.AnimState2} on {Name(mp, model.Timestamp)} [{Short(mp)}]");
+                    Add(model.Timestamp, Kind.Model, $"{Name(mp, model.Timestamp)} 模型 {model.Value.ModelState}/{model.Value.AnimState1}/{model.Value.AnimState2}", $"[{Short(mp)}]", $"{Name(mp, model.Timestamp)} [{Short(mp)}] 的模型状态 {model.Value.ModelState}，动画状态 {model.Value.AnimState1} 和 {model.Value.AnimState2}");
                     break;
                 case WorldState.OpZoneChange zone:
-                    Add(zone.Timestamp, Kind.Zone, $"Zone {zone.Zone}, duty {zone.CFCID}", "", $"Zone changed to territory {zone.Zone}, content finder condition {zone.CFCID}");
+                    Add(zone.Timestamp, Kind.Zone, $"区域 {zone.Zone}，副本 {zone.CFCID}", "", $"切换到区域 {zone.Zone}，任务搜索器条件 {zone.CFCID}");
                     break;
             }
         }
@@ -602,11 +602,11 @@ sealed class EventFeed(Replay replay) : IDisposable
     {
         if (p == null)
         {
-            return "environment";
+            return "环境";
         }
         if (p.Type == ActorType.Player)
         {
-            return p.NameAt(t).name is { Length: > 0 } n ? n : $"player {p.InstanceID & 0xFFFF:X4}";
+            return p.NameAt(t).name is { Length: > 0 } n ? n : $"玩家 {p.InstanceID & 0xFFFF:X4}";
         }
         if (IsPlayerLike(p))
         {

@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 
 namespace BossMod.Replays.Visualization;
 
@@ -60,7 +60,7 @@ sealed class ModulePass : IDisposable
 
         void Life(BossModule m, LifeKind kind)
         {
-            var detail = kind == LifeKind.Loaded ? $"primary {m.PrimaryActor.OID:X} [{m.PrimaryActor.InstanceID & 0xFFFF:X4}]" : "";
+            var detail = kind == LifeKind.Loaded ? $"主要对象 {m.PrimaryActor.OID:X} [{m.PrimaryActor.InstanceID & 0xFFFF:X4}]" : "";
             result.Life.Add(new(player.WorldState.CurrentTime, m.GetType().Name, kind, detail));
         }
 
@@ -101,7 +101,7 @@ sealed class ModulePass : IDisposable
             Life(m, LifeKind.Unloaded);
             Close(m, player.WorldState.CurrentTime);
         });
-        using var crashed = mgr.ModuleCrashed.Subscribe((m, ex) => AddFault(m.GetType().Name, Describe("Update", ex)));
+        using var crashed = mgr.ModuleCrashed.Subscribe((m, ex) => AddFault(m.GetType().Name, Describe("更新", ex)));
 
         var ops = 0;
         void Step()
@@ -114,7 +114,7 @@ sealed class ModulePass : IDisposable
             }
             catch (Exception ex)
             {
-                AddFault(Owner(mgr, ex) ?? mgr.ActiveModule?.GetType().Name ?? "module manager", Describe("Update", ex));
+                AddFault(Owner(mgr, ex) ?? mgr.ActiveModule?.GetType().Name ?? "模块管理器", Describe("更新", ex));
             }
 
             try
@@ -123,7 +123,7 @@ sealed class ModulePass : IDisposable
             }
             catch (Exception ex)
             {
-                AddFault("background run", Describe("Component tracking", ex));
+                AddFault("后台运行", Describe("组件跟踪", ex));
             }
 
             ops = Math.Min(_total, ops + 1);
@@ -175,7 +175,7 @@ sealed class ModulePass : IDisposable
                     if (!arenas.TryGetValue(m, out var previous) || !ReferenceEquals(previous.Bounds, bounds) || previous.Center != center)
                     {
                         arenas[m] = (bounds, center);
-                        result.Arenas.Add(new(now, name, $"{bounds.GetType().Name} R={bounds.Radius:f2} center {center}"));
+                        result.Arenas.Add(new(now, name, $"{bounds.GetType().Name} R={bounds.Radius:f2} 中心 {center}"));
                     }
                 }
             }
@@ -194,7 +194,7 @@ sealed class ModulePass : IDisposable
             }
             catch (Exception ex)
             {
-                AddFault(Owner(mgr, ex) ?? mgr.ActiveModule?.GetType().Name ?? "module manager", Describe("An event handler", ex));
+                AddFault(Owner(mgr, ex) ?? mgr.ActiveModule?.GetType().Name ?? "模块管理器", Describe("事件处理程序", ex));
             }
         }
 
@@ -256,7 +256,7 @@ sealed class ModulePass : IDisposable
         return null;
     }
 
-    private static string Describe(string what, Exception ex) => $"{what} threw {ex.GetType().Name}: {ex.Message}{FirstFrame(ex)}";
+    private static string Describe(string what, Exception ex) => $"{what}抛出异常 {ex.GetType().Name}：{ex.Message}{FirstFrame(ex)}";
 
     private static string FirstFrame(Exception ex)
     {
@@ -269,7 +269,7 @@ sealed class ModulePass : IDisposable
         {
             if (line.Contains("BossMod.", StringComparison.Ordinal))
             {
-                return $" at {line.Trim()}";
+                return $" 位于 {line.Trim()}";
             }
         }
         return "";

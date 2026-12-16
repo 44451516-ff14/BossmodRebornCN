@@ -1,3 +1,5 @@
+#pragma warning disable RS0030 // Preserve the upstream party-sized assignment logic.
+
 namespace BossMod.Endwalker.Ultimate.DSW2;
 
 // Track from Wroth's cast, before debuffs and signs arrive. Keep original slots
