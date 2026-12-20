@@ -1,4 +1,4 @@
-using Dalamud.Bindings.ImGui;
+﻿using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using RebornMaterial;
@@ -38,7 +38,7 @@ public sealed class UIPresetEditor
         }
         else
         {
-            Preset = new("新建");
+            Preset = new("New");
             NameConflict = CheckNameConflict();
             MakeNameUnique();
             Modified = false; // don't bother...
@@ -79,7 +79,7 @@ public sealed class UIPresetEditor
     {
         using (ImRaii.Disabled(_sourcePresetDefault))
         {
-            if (M3Widgets.TextField("##preset_name", "名称", ref Preset.Name, 250 * ImGuiHelpers.GlobalScale, 256))
+            if (M3Widgets.TextField("##preset_name", Loc.T("Name"), ref Preset.Name, 250 * ImGuiHelpers.GlobalScale, 256))
             {
                 Modified = true;
                 NameConflict = CheckNameConflict();
@@ -92,8 +92,8 @@ public sealed class UIPresetEditor
             return;
         }
 
-        ImGui.TableSetupColumn("模块", ImGuiTableColumnFlags.WidthFixed, 200 * ImGuiHelpers.GlobalScale);
-        ImGui.TableSetupColumn("策略");
+        ImGui.TableSetupColumn(Loc.T("Modules"), ImGuiTableColumnFlags.WidthFixed, 200 * ImGuiHelpers.GlobalScale);
+        ImGui.TableSetupColumn(Loc.T("Strategies"));
         ImGui.TableNextColumn();
         DrawModulesList();
         ImGui.TableNextColumn();
@@ -176,12 +176,12 @@ public sealed class UIPresetEditor
 
         using var d = ImRaii.Disabled(_sourcePresetDefault);
 
-        if (UIMisc.M3Button("添加##module", width.X))
+        if (UIMisc.M3Button($"{Loc.T("Add")}##module", width.X))
         {
             ImGui.OpenPopup("add_module");
         }
 
-        if (UIMisc.Button("移除##module", width.X, (_selectedModuleIndex < 0, "请选择要移除的模块"), (!ImGui.GetIO().KeyShift, "按住 Shift")))
+        if (UIMisc.Button($"{Loc.T("Remove")}##module", width.X, (_selectedModuleIndex < 0, Loc.T("Select any module to remove")), (!ImGui.GetIO().KeyShift, Loc.T("Hold shift"))))
         {
             var m = Preset.Modules[_selectedModuleIndex];
             AddAvailableModule(m.Type, m.Definition, m.Builder, _availableModules);
@@ -232,7 +232,7 @@ public sealed class UIPresetEditor
     {
         if (_selectedModuleIndex < 0)
         {
-            ImGui.TextUnformatted("添加或选择循环模块以配置策略");
+            ImGui.TextUnformatted(Loc.T("Add or select rotation module to configure its strategies"));
             return;
         }
 
@@ -241,7 +241,7 @@ public sealed class UIPresetEditor
         var width = new Vector2(ImGui.GetContentRegionAvail().X, 0);
         var ms = Preset.Modules[_selectedModuleIndex];
 
-        UIMisc.Checkbox("显示隐藏轨道", ref _showHiddenTracks);
+        UIMisc.Checkbox(Loc.T("Show hidden tracks"), ref _showHiddenTracks);
 
         using var _ = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, new Vector2(5, 5));
         using var table = ImRaii.Table("preset_options", 2, ImGuiTableFlags.BordersInnerH);
@@ -307,10 +307,10 @@ public sealed class UIPresetEditor
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
         ImGui.Dummy(new(1, 27));
-        ImGui.Text("热键覆盖");
+        ImGui.Text(Loc.T("Hotkey overrides"));
         ImGui.TableNextColumn();
         ImGui.Dummy(new(1, 24));
-        using (var combo = M3Widgets.BeginCombo("###selectover", "新增...", 200 * ImGuiHelpers.GlobalScale, placeholder: true))
+        using (var combo = M3Widgets.BeginCombo("###selectover", Loc.T("Add new..."), 200 * ImGuiHelpers.GlobalScale, placeholder: true))
         {
             if (combo.IsOpen)
             {
@@ -347,7 +347,7 @@ public sealed class UIPresetEditor
             ImGui.SameLine();
             Modified |= DrawModifier(ref val.Mod, Preset.Modifier.Alt, "Alt");
             ImGui.SameLine();
-            if (UIMisc.M3Button("删除覆盖"))
+            if (UIMisc.M3Button(Loc.T("Delete override")))
             {
                 ms.SerializedSettings.RemoveAt(i);
             }

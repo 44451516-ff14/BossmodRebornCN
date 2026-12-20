@@ -1,4 +1,4 @@
-using Dalamud.Bindings.ImGui;
+﻿using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 using RebornMaterial;
 using System.IO;
@@ -36,7 +36,7 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
         }
         else
         {
-            ImGui.TextUnformatted("选择要编辑的预设，或新建一个预设。");
+            ImGui.TextUnformatted(Loc.T("Select preset to edit or create a new one."));
         }
     }
 
@@ -53,35 +53,35 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
             return;
         }
 
-        ImGui.OpenPopup("未保存的修改"); // TODO: why do i have to do it every frame???
+        ImGui.OpenPopup($"{Loc.T("Unsaved modifications")}###unsaved_modifications"); // TODO: why do i have to do it every frame???
         var modalOpen = true;
-        using var modal = ImRaii.PopupModal("未保存的修改", ref modalOpen, ImGuiWindowFlags.AlwaysAutoResize);
+        using var modal = ImRaii.PopupModal($"{Loc.T("Unsaved modifications")}###unsaved_modifications", ref modalOpen, ImGuiWindowFlags.AlwaysAutoResize);
         if (!modal)
         {
             return;
         }
 
-        ImGui.TextUnformatted($"当前预设“{_selectedPreset?.Preset.Name}”有未保存的更改。");
-        ImGui.TextUnformatted("切换预设前需要先保存或放弃更改。");
-        ImGui.TextUnformatted("要如何处理？");
+        ImGui.TextUnformatted(Loc.F("Currently opened preset {0} has unsaved modifications.", _selectedPreset?.Preset.Name));
+        ImGui.TextUnformatted(Loc.T("To select a new preset, you need to either save or discard them."));
+        ImGui.TextUnformatted(Loc.T("How do you want to proceed?"));
         if (DrawSaveCurrentPresetButton())
         {
             SaveCurrentPreset();
             CompleteChangeCurrentPreset();
         }
         ImGui.SameLine();
-        if (UIMisc.Button("另存为副本", _selectedPresetIndex < 0, "新建预设不能另存为副本"))
+        if (UIMisc.Button(Loc.T("Save as copy"), _selectedPresetIndex < 0, Loc.T("Can't save new preset as copy")))
         {
             SaveCurrentPresetAsCopy();
             CompleteChangeCurrentPreset();
         }
         ImGui.SameLine();
-        if (UIMisc.M3Button("放弃"))
+        if (UIMisc.M3Button(Loc.T("Discard")))
         {
             CompleteChangeCurrentPreset();
         }
         ImGui.SameLine();
-        if (UIMisc.M3Button("取消") || !modalOpen)
+        if (UIMisc.M3Button(Loc.T("Cancel")) || !modalOpen)
         {
             _pendingSelectPresetIndex = -1;
         }
@@ -93,16 +93,14 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
 
     private void DrawPresetSelector()
     {
-        UIMisc.HelpMarker("""
-            要开始使用自动循环，请先创建一个“预设”。
-            预设用于配置循环“模块”及其“策略”。
-            模块会评估游戏状态，并生成按优先级排列的候选动作列表。
-            自动循环框架会在下一个可执行时机选择优先级最高的动作。
-            每个模块还可以通过一组“策略”进一步配置，用于调整不同方面的行为。
-            例如，你可以创建“单体”和“AOE”预设：它们使用相同模块，但策略配置不同。
-            你也可以为每个策略值分配键盘修饰键；只有按住对应修饰键时，该值才会生效。
-            例如，可以设置按住 Shift 时延后 2 分钟爆发。
-            """);
+        UIMisc.HelpMarker(Loc.T("To start using autorotation, create a *preset*.\n"
+            + "Preset configures rotation *modules* and their *strategies*.\n"
+            + "Module is a piece of code that evaluates game state and fills prioritized list of candidate actions.\n"
+            + "The autorotation framework selects the highest priority action from the list to execute on next opportunity.\n"
+            + "Each module can be further configured by a set of *strategies*, which customize different aspects of its behaviour.\n"
+            + "For example, you might want to create a 'single target' and 'aoe' presets, which would use the same modules, but would configure their strategies differently.\n"
+            + "You could optionally assign keyboard modifiers to each strategy value; such value would only be applied if modifier is held.\n"
+            + "This allows you, for example, to set up preset so that it delays 2-minute burst if shift is held."));
         ImGui.SameLine();
 
         var selectedPresetList = _selectedPresetDefault ? PresetDB.DefaultPresets : PresetDB.UserPresets;
@@ -112,7 +110,7 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
             _selectedPreset = null;
         }
 
-        using (var combo = M3Widgets.BeginCombo("##preset_select", _selectedPreset == null ? "" : _selectedPresetIndex < 0 ? "<新建>" : selectedPresetList[_selectedPresetIndex].Name, 200 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale))
+        using (var combo = M3Widgets.BeginCombo("##preset_select", _selectedPreset == null ? "" : _selectedPresetIndex < 0 ? Loc.T("<new>") : selectedPresetList[_selectedPresetIndex].Name, 200 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale))
         {
             if (combo.IsOpen)
             {
@@ -122,7 +120,7 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
         }
 
         ImGui.SameLine();
-        ImGui.TextUnformatted("预设");
+        ImGui.TextUnformatted(Loc.T("Preset"));
 
         ImGui.SameLine();
         if (DrawSaveCurrentPresetButton())
@@ -131,43 +129,43 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
         }
 
         ImGui.SameLine();
-        if (UIMisc.Button("另存为副本", _selectedPresetIndex < 0, "不能将新预设另存为副本"))
+        if (UIMisc.Button(Loc.T("Save as copy"), _selectedPresetIndex < 0, Loc.T("Can't save new preset as copy")))
         {
             SaveCurrentPresetAsCopy();
         }
 
         ImGui.SameLine();
-        if (UIMisc.Button("还原", 0, (!HaveUnsavedModifications, "当前预设没有修改"), (_selectedPresetIndex < 0, "未选择预设")))
+        if (UIMisc.Button(Loc.T("Revert"), 0, (!HaveUnsavedModifications, Loc.T("Current preset is not modified")), (_selectedPresetIndex < 0, Loc.T("No preset is selected"))))
         {
             RevertCurrentPreset();
         }
 
         ImGui.SameLine();
-        if (UIMisc.Button("新建", HaveUnsavedModifications, "当前预设已修改，请保存或放弃更改"))
+        if (UIMisc.Button(Loc.T("New"), HaveUnsavedModifications, Loc.T("Current preset is modified, save or discard changes")))
         {
             CreateNewPreset(-1, false);
         }
 
         ImGui.SameLine();
-        if (UIMisc.Button("复制", 0, (HaveUnsavedModifications, "当前预设已修改，请保存或放弃更改"), (_selectedPresetIndex < 0, "未选择预设")))
+        if (UIMisc.Button(Loc.T("Copy"), 0, (HaveUnsavedModifications, Loc.T("Current preset is modified, save or discard changes")), (_selectedPresetIndex < 0, Loc.T("No preset is selected"))))
         {
             CreateNewPreset(_selectedPresetIndex, _selectedPresetDefault);
         }
 
         ImGui.SameLine();
-        if (UIMisc.Button("删除", 0, (_selectedPresetDefault, "不能删除默认预设。"), (!ImGui.GetIO().KeyShift, "按住 Shift 删除"), (_selectedPresetIndex < 0, "未选择预设")))
+        if (UIMisc.Button(Loc.T("Delete"), 0, (_selectedPresetDefault, Loc.T("Default presets can't be deleted.")), (!ImGui.GetIO().KeyShift, Loc.T("Hold shift to delete")), (_selectedPresetIndex < 0, Loc.T("No preset is selected"))))
         {
             DeleteCurrentPreset();
         }
 
         ImGui.SameLine();
-        if (UIMisc.Button("导出", _selectedPreset == null, "未选择预设"))
+        if (UIMisc.Button(Loc.T("Export"), _selectedPreset == null, Loc.T("No preset is selected")))
         {
             ExportToClipboard();
         }
 
         ImGui.SameLine();
-        if (UIMisc.Button("导入", HaveUnsavedModifications, "当前预设已修改，请保存或放弃更改"))
+        if (UIMisc.Button(Loc.T("Import"), HaveUnsavedModifications, Loc.T("Current preset is modified, save or discard changes")))
         {
             ImportNewPresetFromClipboard();
         }
@@ -207,7 +205,7 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
         }
     }
 
-    private bool DrawSaveCurrentPresetButton() => UIMisc.Button("保存", 0, (!HaveUnsavedModifications, "当前预设没有修改"), (_selectedPreset?.NameConflict ?? false, "当前预设名称为空，或与已有预设重名"));
+    private bool DrawSaveCurrentPresetButton() => UIMisc.Button(Loc.T("Save"), 0, (!HaveUnsavedModifications, Loc.T("Current preset is not modified")), (_selectedPreset?.NameConflict ?? false, Loc.T("Current preset name is empty or duplicates name of other existing preset")));
 
     private void RevertCurrentPreset() => _selectedPreset = new(PresetDB, _selectedPresetIndex, _selectedPresetDefault, _selectedModuleType);
 
@@ -301,7 +299,7 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
                 var plan = PlanShare.Decode(text, out var error);
                 Service.Notifications.AddNotification(new()
                 {
-                    Content = plan != null ? $"已导入 {plan.Level} 级 {plan.Class} 的计划“{plan.Name}”" : error
+                    Content = plan != null ? $"Imported plan '{plan.Name}' for L{plan.Level} {plan.Class}" : error
                 });
                 if (plan != null)
                 {
@@ -319,7 +317,9 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
             }
 
             if (json is not JsonArray)
+            {
                 json = new JsonArray(json);
+            }
 
             foreach (var conv in PlanPresetConverter.PresetSchema.Converters)
             {
@@ -336,7 +336,7 @@ public sealed class UIPresetDatabaseEditor(PresetDatabase presets, PlanDatabase 
             Service.Logger.Warning(ex, $"Failed to parse preset");
             Service.Notifications.AddNotification(new()
             {
-                Title = "导入预设时出错",
+                Title = "Error while importing preset",
                 Content = ex.Message,
                 Type = Dalamud.Interface.ImGuiNotification.NotificationType.Warning
             });

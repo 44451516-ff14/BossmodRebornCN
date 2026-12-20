@@ -19,22 +19,25 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
         public Task<Replay> Replay;
         public Replays.Visualization.ReplayDetailsWindow? Window;
         public bool AutoShowWindow;
+        public Action<string?>? Opened;
+        public string? ParseError;
         public bool Selected;
         public bool Disposed;
         public bool Disposing;
         public DateTime? InitialTime;
 
-        public ReplayEntry(string path, bool autoShow, SemaphoreSlim parseThrottle, DateTime? initialTime = null)
+        public ReplayEntry(string path, bool autoShow, SemaphoreSlim parseThrottle, DateTime? initialTime = null, Action<string?>? opened = null)
         {
             Path = path;
             AutoShowWindow = autoShow;
             InitialTime = initialTime;
+            Opened = opened;
 
             var tcs = new TaskCompletionSource<Replay>(TaskCreationOptions.RunContinuationsAsynchronously);
             Replay = tcs.Task;
             _ = parseThrottle.WaitAsync(Cancel.Token).ContinueWith(t =>
             {
-                if (t.IsCanceled || Cancel.IsCancellationRequested)
+                if (!t.IsCompletedSuccessfully)
                 {
                     tcs.TrySetResult(new());
                     return;
@@ -43,7 +46,10 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
                 var result = new Replay();
                 try
                 {
-                    result = ReplayParserLog.Parse(path, ref Progress, Cancel.Token);
+                    if (!Cancel.IsCancellationRequested)
+                    {
+                        result = ReplayParserLog.Parse(path, ref Progress, Cancel.Token, out ParseError, opened != null);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -70,6 +76,8 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
                 return;
             }
             Disposing = true;
+            Opened?.Invoke(Loc.T("Opening this replay was cancelled."));
+            Opened = null;
             Window?.Dispose();
             Cancel.Cancel();
             Disposed = true;
@@ -117,14 +125,14 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
                 }
                 Analysis = new(loaded);
             }
-            Window ??= new($"多份日志：{Identifier}", Analysis.Draw, false, new(1200f, 800f));
+            Window ??= new($"Multiple logs: {Identifier}", Analysis.Draw, false, new(1200f, 800f));
             Window.IsOpen = true;
         }
     }
 
     private readonly List<ReplayEntry> _replayEntries = [];
     private readonly List<AnalysisEntry> _analysisEntries = [];
-    private readonly SemaphoreSlim _parseThrottle = new(Math.Max(1, Environment.ProcessorCount / 2));
+    private readonly SemaphoreSlim _parseThrottle = new(Math.Clamp(Environment.ProcessorCount / 2, 1, 2));
     private int _nextAnalysisId;
     private int _activeConversions;
     private string _path = "";
@@ -134,6 +142,34 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
     private readonly PlanDatabase _plans = plans;
 
     public void SetLogDirectory(string logDirectory) => _logDirectory = logDirectory;
+
+    public void Open(string path, Action<string?> opened)
+    {
+        foreach (var entry in _replayEntries)
+        {
+            if (entry.Disposed || !string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (entry.Replay.IsCompletedSuccessfully && entry.Replay.Result.Ops.Count > 0)
+            {
+                entry.Show(_plans);
+                opened(null);
+            }
+            else if (!entry.Replay.IsCompleted)
+            {
+                entry.AutoShowWindow = true;
+                entry.Opened += opened;
+            }
+            else
+            {
+                entry.Dispose();
+                break;
+            }
+            return;
+        }
+        _replayEntries.Add(new(path, true, _parseThrottle, opened: opened));
+    }
 
     public void Dispose()
     {
@@ -170,6 +206,11 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
 
     public void Update()
     {
+        if (_replayEntries.Count == 0 && _analysisEntries.Count == 0)
+        {
+            return;
+        }
+
         // remove disposed entries
         _replayEntries.RemoveAll(static e => e.Disposed);
         _analysisEntries.RemoveAll(static e => e.Disposed);
@@ -178,9 +219,19 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
         for (var i = 0; i < _replayEntries.Count; ++i)
         {
             var e = _replayEntries[i];
-            if (e.AutoShowWindow && e.Window == null && e.Replay.IsCompletedSuccessfully && e.Replay.Result.Ops.Count > 0)
+            if (e.AutoShowWindow && e.Window == null && e.Replay.IsCompleted)
             {
-                e.Show(_plans);
+                e.AutoShowWindow = false;
+                if (e.Replay.IsCompletedSuccessfully && e.Replay.Result.Ops.Count > 0)
+                {
+                    e.Show(_plans);
+                    e.Opened?.Invoke(null);
+                }
+                else
+                {
+                    e.Opened?.Invoke(e.ParseError ?? Loc.T("No readable entries in this replay."));
+                }
+                e.Opened = null;
             }
         }
         // auto-show analysis windows that are now ready, auto dispose entries that had their windows closed
@@ -200,22 +251,22 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
 
     public void Draw()
     {
-        using (M3Card.Begin("replay_import", "打开回放", FontAwesomeIcon.FolderOpen))
+        using (M3Card.Begin("replay_import", Loc.T("Open replays"), FontAwesomeIcon.FolderOpen))
         {
             DrawNewEntry();
             var active = Volatile.Read(ref _activeConversions);
             if (active > 0)
             {
-                M3Text.Draw(active == 1 ? "正在转换 1 个回放…" : $"正在转换 {active} 个回放…", M3TextStyle.Muted);
+                M3Text.Draw(active == 1 ? Loc.T("Converting 1 replay…") : Loc.F("Converting {0} replays…", active), M3TextStyle.Muted);
                 M3Widgets.LinearProgressIndeterminate(new(ContentWidth(), 4f * M3.Scale));
             }
         }
 
-        using (M3Card.Begin("replay_entries", "已加载的回放", FontAwesomeIcon.List))
+        using (M3Card.Begin("replay_entries", Loc.T("Loaded replays"), FontAwesomeIcon.List))
         {
             if (_replayEntries.Count == 0)
             {
-                M3Widgets.EmptyState("##no_replays", "尚未加载回放", "打开一个回放文件，或从文件夹加载回放。", FontAwesomeIcon.FolderOpen);
+                M3Widgets.EmptyState("##no_replays", Loc.T("No replays loaded"), Loc.T("Open a replay file or load replays from a folder."), FontAwesomeIcon.FolderOpen);
             }
             else
             {
@@ -274,21 +325,21 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
             if (loading)
             {
                 var progress = Math.Clamp(Volatile.Read(ref entry.Progress), 0f, 1f);
-                M3Text.Draw($"正在加载回放（{progress:P0}）", M3TextStyle.Muted);
+                M3Text.Draw(Loc.F("Loading replay ({0:P0})", progress), M3TextStyle.Muted);
                 M3Widgets.LinearProgress(new(ContentWidth(), 4f * M3.Scale), progress);
             }
             else if (!entry.Replay.IsCompletedSuccessfully || entry.Replay.Result.Ops.Count == 0)
             {
-                M3Text.Draw("无法加载此回放。", M3TextStyle.Error);
+                M3Text.Draw(Loc.T("Could not load this replay."), M3TextStyle.Error);
             }
             else
             {
-                if (ActionButton(ref flow, "##show", "查看", M3ButtonStyle.Tonal, FontAwesomeIcon.Play))
+                if (ActionButton(ref flow, "##show", Loc.T("Show"), M3ButtonStyle.Tonal, FontAwesomeIcon.Play))
                 {
                     entry.Show(_plans);
                 }
 
-                if (ActionButton(ref flow, "##convert", "转换", M3ButtonStyle.Outlined, FontAwesomeIcon.ExchangeAlt))
+                if (ActionButton(ref flow, "##convert", Loc.T("Convert"), M3ButtonStyle.Outlined, FontAwesomeIcon.ExchangeAlt))
                 {
                     M3Menu.Open("##formats");
                 }
@@ -296,7 +347,7 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
                 DrawConversionMenu(entry.Replay.Result);
             }
 
-            if (ActionButton(ref flow, "##unload", loading ? "取消加载" : "卸载", M3ButtonStyle.Text, FontAwesomeIcon.Times))
+            if (ActionButton(ref flow, "##unload", loading ? Loc.T("Cancel loading") : Loc.T("Unload"), M3ButtonStyle.Text, FontAwesomeIcon.Times))
             {
                 entry.Dispose();
                 foreach (var analysis in _analysisEntries)
@@ -324,28 +375,28 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
             return;
         }
 
-        if (M3Menu.Item("##verbose", "详细文本"))
+        if (M3Menu.Item("##verbose", Loc.T("Verbose text")))
         {
             ConvertLog(replay, ReplayLogFormat.TextVerbose, _convertAnonymize);
         }
 
-        if (M3Menu.Item("##short", "简短文本"))
+        if (M3Menu.Item("##short", Loc.T("Short text")))
         {
             ConvertLog(replay, ReplayLogFormat.TextCondensed, _convertAnonymize);
         }
 
-        if (M3Menu.Item("##uncompressed", "未压缩二进制"))
+        if (M3Menu.Item("##uncompressed", Loc.T("Uncompressed binary")))
         {
             ConvertLog(replay, ReplayLogFormat.BinaryUncompressed, _convertAnonymize);
         }
 
-        if (M3Menu.Item("##compressed", "压缩二进制"))
+        if (M3Menu.Item("##compressed", Loc.T("Compressed binary")))
         {
             ConvertLog(replay, ReplayLogFormat.BinaryCompressed, _convertAnonymize);
         }
 
         M3Menu.Divider();
-        M3Widgets.LabeledCheckbox("转换时匿名化", ref _convertAnonymize);
+        M3Widgets.LabeledCheckbox(Loc.T("Anonymize during conversion"), ref _convertAnonymize);
     }
 
     private void DrawEntriesOperations()
@@ -364,10 +415,10 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
             }
         }
 
-        M3Text.Draw($"已选择 {numSelected} / {numLoaded} 项", M3TextStyle.Muted);
+        M3Text.Draw(Loc.F("{0} of {1} selected", numSelected, numLoaded), M3TextStyle.Muted);
         var flow = new M3Flow();
         var selectAll = numSelected < numLoaded;
-        if (ActionButton(ref flow, "##select_all", selectAll ? "全选" : "取消全选", M3ButtonStyle.Text, FontAwesomeIcon.CheckSquare, numLoaded > 0))
+        if (ActionButton(ref flow, "##select_all", selectAll ? Loc.T("Select all") : Loc.T("Clear selection"), M3ButtonStyle.Text, FontAwesomeIcon.CheckSquare, numLoaded > 0))
         {
             foreach (var entry in _replayEntries)
             {
@@ -375,7 +426,7 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
             }
         }
 
-        if (ActionButton(ref flow, "##analyze_selected", "分析所选项", M3ButtonStyle.Tonal, FontAwesomeIcon.ChartLine, numSelected > 0))
+        if (ActionButton(ref flow, "##analyze_selected", Loc.T("Analyze selected"), M3ButtonStyle.Tonal, FontAwesomeIcon.ChartLine, numSelected > 0))
         {
             var selected = new List<ReplayEntry>(numSelected);
             foreach (var entry in _replayEntries)
@@ -388,12 +439,12 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
             _analysisEntries.Add(new((++_nextAnalysisId).ToString(), selected));
         }
 
-        if (ActionButton(ref flow, "##unload_selected", "卸载所选项", M3ButtonStyle.Text, FontAwesomeIcon.Times, numSelected > 0))
+        if (ActionButton(ref flow, "##unload_selected", Loc.T("Unload selected"), M3ButtonStyle.Text, FontAwesomeIcon.Times, numSelected > 0))
         {
             UnloadReplays(onlySelected: true);
         }
 
-        if (ActionButton(ref flow, "##unload_all", "全部卸载", M3ButtonStyle.Text, FontAwesomeIcon.Times, numLoaded > 0))
+        if (ActionButton(ref flow, "##unload_all", Loc.T("Unload all"), M3ButtonStyle.Text, FontAwesomeIcon.Times, numLoaded > 0))
         {
             UnloadReplays(onlySelected: false);
         }
@@ -431,13 +482,13 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
 
     private void DrawNewEntry()
     {
-        M3Widgets.TextField("##replay_path", "文件或文件夹路径", ref _path, ContentWidth(), 500);
+        M3Widgets.TextField("##replay_path", Loc.T("File or folder path"), ref _path, ContentWidth(), 500);
         var flow = new M3Flow();
-        if (ActionButton(ref flow, "##browse", "浏览", M3ButtonStyle.Outlined, FontAwesomeIcon.FolderOpen))
+        if (ActionButton(ref flow, "##browse", Loc.T("Browse"), M3ButtonStyle.Outlined, FontAwesomeIcon.FolderOpen))
         {
             if (_fileDialog == null)
             {
-                _fileDialog = new FileDialog("select_log", "选择文件或文件夹", "日志文件{.log},所有文件{.*}", _logDirectory, "", ".log", 1, false, ImGuiFileDialogFlags.SelectOnly);
+                _fileDialog = new FileDialog("select_log", "Select file or directory", "Log files{.log},All files{.*}", _logDirectory, "", ".log", 1, false, ImGuiFileDialogFlags.SelectOnly);
                 _fileDialog.SelectionChanged += static (e, s) => { };
             }
             _fileDialog.Show();
@@ -445,19 +496,19 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
 
         var cleanPath = GetCleanPath();
         var hasPath = cleanPath.Length > 0;
-        if (ActionButton(ref flow, "##open", "打开", M3ButtonStyle.Filled, FontAwesomeIcon.Play, hasPath && !HasReplayEntry(cleanPath)))
+        if (ActionButton(ref flow, "##open", Loc.T("Open"), M3ButtonStyle.Filled, FontAwesomeIcon.Play, hasPath && !HasReplayEntry(cleanPath)))
         {
             _path = cleanPath;
             _replayEntries.Add(new(cleanPath, true, _parseThrottle));
         }
 
-        if (ActionButton(ref flow, "##load_all", "全部加载", M3ButtonStyle.Tonal, FontAwesomeIcon.FileImport, hasPath))
+        if (ActionButton(ref flow, "##load_all", Loc.T("Load all"), M3ButtonStyle.Tonal, FontAwesomeIcon.FileImport, hasPath))
         {
             _path = cleanPath;
             LoadAll(cleanPath);
         }
 
-        if (ActionButton(ref flow, "##analyze_all", "全部分析", M3ButtonStyle.Text, FontAwesomeIcon.ChartLine, hasPath && !HasAnalysisEntry(cleanPath)))
+        if (ActionButton(ref flow, "##analyze_all", Loc.T("Analyze all"), M3ButtonStyle.Text, FontAwesomeIcon.ChartLine, hasPath && !HasAnalysisEntry(cleanPath)))
         {
             _path = cleanPath;
             var replays = LoadAll(cleanPath);
@@ -562,6 +613,8 @@ public sealed class ReplayManager(PlanDatabase plans, string logDirectory) : IDi
                 player.WorldState.Frame.Timestamp = r.Ops[0].Timestamp; // so that we get correct name etc.
                 using var relogger = new ReplayRecorder(player.WorldState, format, false, outDir, format.ToString(), anonymize);
                 player.AdvanceTo(DateTime.MaxValue, static () => { });
+                if (r.Summary != null)
+                    relogger.WriteSummary(r.Summary with { Converted = true });
             }
             catch (Exception ex)
             {

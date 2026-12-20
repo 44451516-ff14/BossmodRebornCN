@@ -4,36 +4,43 @@ using System.Text.Json;
 
 namespace BossMod.RebornUI;
 
-[ConfigDisplay(Name = "界面", Order = -2, Tags = ["theme", "accent", "scale", "size", "material", "animation", "motion"])]
+[ConfigDisplay(Name = "Interface", Order = -2, Tags = ["theme", "accent", "scale", "size", "material", "animation", "motion"])]
 public sealed class InterfaceConfig : ConfigNode, IM3Settings
 {
-    [SectionStart("主题", icon: FontAwesomeIcon.Palette)]
-    [PropertyDisplay("强调色", tooltip: "整个界面的配色由此颜色生成。可选择预设色，或点击最后一个色块自定义。")]
+    [SectionStart("Theme", icon: FontAwesomeIcon.Palette)]
+    [PropertyDisplay("Language", tooltip: "Language of the settings and other windows. Text without a translation stays in English.")]
+    public UILanguage Language = UILanguage.Auto;
+
+    [PropertyDisplay("Accent color", tooltip: "The whole color scheme is built from this one color. Pick a preset, or the last swatch for your own color.")]
     public Color AccentColor = Color.FromRGBA(0x5BA7B7FF);
 
-    [PropertyDisplay("文字大小", tooltip: "在 Dalamud 字体大小的基础上，缩放主题窗口中的文字。", format: "%.2fx", step: 0.05f)]
+    [PropertyDisplay("Text size", tooltip: "Scales the text, on top of Dalamud's own font size.", format: "%.2fx", step: 0.05f)]
     [PropertySlider(0.75f, 2f)]
     public float TextScale = 1f;
 
-    [PropertyDisplay("控件大小", tooltip: "缩放按钮、开关、输入框等控件。", format: "%.2fx", step: 0.05f)]
+    [PropertyDisplay("Text contrast", tooltip: "Brightens text and descriptions against the background. 0% is the standard look.", format: "%.0f%", step: 0.05f, factor: 100f)]
+    [PropertySlider(0f, 1f)]
+    public float TextContrast = 0f;
+
+    [PropertyDisplay("Control size", tooltip: "Scales buttons, switches, fields and the other controls.", format: "%.2fx", step: 0.05f)]
     [PropertySlider(0.75f, 2f)]
     public float ElementScale = 1f;
 
-    [PropertyDisplay("控件间距", tooltip: "缩放控件周围及控件之间的留白，不改变控件本身大小。", format: "%.2fx", step: 0.05f)]
+    [PropertyDisplay("Spacing", tooltip: "Scales the space around and between things, without resizing them.", format: "%.2fx", step: 0.05f)]
     [PropertySlider(0.5f, 2f)]
     public float PaddingScale = 1f;
 
-    [PropertyDisplay("动画时长", tooltip: "调整主题窗口动画的时长；设为 0 可关闭动画。", format: "%.0f%", step: 0.05f, factor: 100f)]
+    [PropertyDisplay("Animation length", tooltip: "How long animations take, such as folding a window or opening a card. 0% turns them off.", format: "%.0f%", step: 0.05f, factor: 100f)]
     [PropertySlider(0f, 2f)]
     public float MotionScale = 1f;
 
-    [PropertyDisplay("紧凑布局", tooltip: "缩小留白和行高，让屏幕显示更多设置。")]
+    [PropertyDisplay("Compact layout", tooltip: "Tighter padding and shorter rows, so more fits on screen.")]
     public bool CompactSettings = false;
 
-    [PropertyDisplay("直接显示说明", tooltip: "在设置名称下方显示说明。关闭后，将鼠标悬停在设置上即可查看。")]
+    [PropertyDisplay("Inline descriptions", tooltip: "Show each setting's description under its name. Turn it off to show descriptions on hover instead.")]
     public bool InlineDescriptions = true;
 
-    [PropertyDisplay("侧栏仅显示图标", tooltip: "将侧栏收窄为一列图标。将鼠标悬停在图标上即可查看名称。")]
+    [PropertyDisplay("Icons-only sidebar", tooltip: "Turn the sidebar into a narrow strip of icons. Hover an icon to see its name.")]
     public bool IconSidebar = false;
 
     public readonly record struct WindowAppearance(float? Opacity, float? Blur);
@@ -47,12 +54,16 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
         ElementScale = ClampScale(ElementScale, 0.75f, 2f);
         PaddingScale = ClampScale(PaddingScale, 0.5f, 2f);
         MotionScale = ClampScale(MotionScale, 0f, 2f);
+        TextContrast = float.IsFinite(TextContrast) ? Math.Clamp(TextContrast, 0f, 1f) : 0f;
         AccentColor = Color.FromFloat4(AccentColor.ToFloat4() with { W = 1f });
     }
 
     internal void RestoreWindowAppearance(M3FoldWindow window)
+        => RestoreWindowAppearance(UIWindow.WindowId(window.WindowName), window);
+
+    internal void RestoreWindowAppearance(string key, M3FoldWindow window)
     {
-        var saved = WindowAppearances.GetValueOrDefault(UIWindow.WindowId(window.WindowName));
+        var saved = WindowAppearances.GetValueOrDefault(key);
         window.WindowOpacity = saved.Opacity is float opacity && float.IsFinite(opacity) && opacity < 0.995f
             ? Math.Clamp(opacity, 0.1f, 1f) : null;
         window.BackgroundBlur = saved.Blur is float blur && float.IsFinite(blur) && blur > 0.005f
@@ -60,8 +71,10 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
     }
 
     internal bool SaveWindowAppearance(M3FoldWindow window, bool themeChanged = false, bool notify = true)
+        => SaveWindowAppearance(UIWindow.WindowId(window.WindowName), window, themeChanged, notify);
+
+    internal bool SaveWindowAppearance(string key, M3FoldWindow window, bool themeChanged = false, bool notify = true)
     {
-        var key = UIWindow.WindowId(window.WindowName);
         var next = new WindowAppearance(window.WindowOpacity, window.BackgroundBlur);
         if (WindowAppearances.GetValueOrDefault(key) != next)
         {
@@ -100,6 +113,12 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
     {
         get => TextScale;
         set => TextScale = value;
+    }
+
+    float IM3Settings.UiTextContrast
+    {
+        get => TextContrast;
+        set => TextContrast = value;
     }
 
     float IM3Settings.UiElementScale

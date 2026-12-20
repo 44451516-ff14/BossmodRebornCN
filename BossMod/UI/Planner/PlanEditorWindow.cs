@@ -16,14 +16,14 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         public float Value;
     }
 
-    private static readonly M3Tab[] _tabs =
+    private static M3Tab[] Tabs =>
     [
-        new("时间轴", FontAwesomeIcon.Stream, Tooltip: "在战斗时间轴上拖动技能来调整使用时机"),
-        new("机制表", FontAwesomeIcon.Table, Tooltip: "每行对应一个机制，每列对应一个技能。点击单元格即可添加或移除技能")
+        new(Loc.T("Timeline"), FontAwesomeIcon.Stream, Tooltip: Loc.T("Drag cooldowns along a timeline of the fight")),
+        new(Loc.T("Mechanic sheet"), FontAwesomeIcon.Table, Tooltip: Loc.T("One row per mechanic and one column per cooldown; click a cell to place or remove that cooldown"))
     ];
-    private static readonly string[] _executorLabels = ["自动", "BossMod", "Rotation Solver Reborn"];
-    private static readonly M3DialogAction[] _deleteActions = [new("取消"), new("删除", M3ButtonStyle.Danger, FontAwesomeIcon.Trash)];
-    private static readonly M3DialogAction[] _closeActions = [new("取消"), new("放弃更改", M3ButtonStyle.Danger, FontAwesomeIcon.Trash), new("保存并关闭", M3ButtonStyle.Filled, FontAwesomeIcon.Save)];
+    private static string[] ExecutorLabels => [Loc.T("Automatic"), "BossMod", "Rotation Solver Reborn"];
+    private static M3DialogAction[] DeleteActions => [new(Loc.T("Cancel")), new(Loc.T("Delete"), M3ButtonStyle.Danger, FontAwesomeIcon.Trash)];
+    private static M3DialogAction[] CloseActions => [new(Loc.T("Cancel")), new(Loc.T("Discard"), M3ButtonStyle.Danger, FontAwesomeIcon.Trash), new(Loc.T("Save and close"), M3ButtonStyle.Filled, FontAwesomeIcon.Save)];
     private static readonly WindowSizeConstraints _constraints = new() { MinimumSize = new(900, 500), MaximumSize = new(10000, 10000) };
 
     private readonly PlanDatabase _db;
@@ -50,7 +50,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
     private bool _openDelete;
     private bool _openClose;
 
-    public PlanEditorWindow(PlanDatabase db, Plan plan, StateMachine sm) : base($"冷却计划###planeditor{plan.Guid}", "BMR - Cooldown Plan Editor", new(1400, 900), _constraints, true)
+    public PlanEditorWindow(PlanDatabase db, Plan plan, StateMachine sm) : base($"Cooldown plan###planeditor{plan.Guid}", "BMR - Cooldown Plan Editor", new(1400, 900), _constraints, true)
     {
         _db = db;
         _original = plan;
@@ -76,10 +76,10 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         base.Dispose(disposing);
     }
 
-    protected override string Title => $"冷却计划：{(_planner.Plan.Name.Length > 0 ? _planner.Plan.Name : "未命名计划")}";
+    protected override string Title => Loc.F("Cooldown plan: {0}", _planner.Plan.Name.Length > 0 ? _planner.Plan.Name : Loc.T("Unnamed plan"));
 
     protected override (string Text, Vector4? Color) Status
-        => ($"{_encounterName} - {_planner.Plan.Class} - {_planner.Plan.Level} 级{(_planner.Modified ? " - 有未保存的更改" : "")}", _planner.Modified ? M3.Scheme.Warning : null);
+        => (Loc.F("{0} - {1} - level {2}", _encounterName, _planner.Plan.Class, _planner.Plan.Level) + (_planner.Modified ? Loc.T(" - unsaved changes") : ""), _planner.Modified ? M3.Scheme.Warning : null);
 
     protected override void OnCloseRequested()
     {
@@ -95,7 +95,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
     public override void PreOpenCheck()
     {
         RespectCloseHotkey = !_planner.Modified;
-        WindowName = $"冷却计划：{_planner.Plan.Name} - {_encounterName} ({_planner.Plan.Class}){(_planner.Modified ? " *" : "")}###planeditor{_original.Guid}";
+        WindowName = $"Cooldown plan: {_planner.Plan.Name} - {_encounterName} ({_planner.Plan.Class}){(_planner.Modified ? " *" : "")}###planeditor{_original.Guid}";
     }
 
     protected override void DrawContents()
@@ -109,7 +109,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         DrawActions();
         DrawStatus();
 
-        var clicked = M3Navigation.Tabs("##views", _tabs, _tab);
+        var clicked = M3Navigation.Tabs("##views", Tabs, _tab);
         if (clicked >= 0)
         {
             _tab = clicked;
@@ -147,12 +147,12 @@ public sealed class PlanEditorWindow : RebornPanelWindow
             M3Dialog.Open("##confirmclose");
             _openClose = false;
         }
-        using var dialog = M3Dialog.Begin("##confirmclose", "不保存就关闭？", $"“{_planner.Plan.Name}”有尚未保存的更改。", FontAwesomeIcon.ExclamationTriangle, 420f);
+        using var dialog = M3Dialog.Begin("##confirmclose", Loc.T("Close without saving?"), Loc.F("'{0}' has changes that haven't been saved.", _planner.Plan.Name), FontAwesomeIcon.ExclamationTriangle, 420f);
         if (!dialog.IsOpen)
         {
             return;
         }
-        switch (M3Dialog.Actions(_closeActions))
+        switch (M3Dialog.Actions(CloseActions))
         {
             case 1:
                 IsOpen = false;
@@ -166,65 +166,65 @@ public sealed class PlanEditorWindow : RebornPanelWindow
 
     private void DrawActions()
     {
-        if (M3Widgets.Button("##save", "保存", M3ButtonStyle.Filled, FontAwesomeIcon.Save, enabled: _planner.Modified, tooltip: "保存计划，下次战斗开始时生效"))
+        if (M3Widgets.Button("##save", Loc.T("Save"), M3ButtonStyle.Filled, FontAwesomeIcon.Save, enabled: _planner.Modified, tooltip: Loc.T("Saves the plan; it is used the next time the fight starts")))
         {
             Save();
         }
         ImGui.SameLine();
-        if (M3Widgets.Button("##revert", "还原", M3ButtonStyle.Text, FontAwesomeIcon.UndoAlt, enabled: _planner.Modified, tooltip: "放弃自上次保存以来的所有更改"))
+        if (M3Widgets.Button("##revert", Loc.T("Revert"), M3ButtonStyle.Text, FontAwesomeIcon.UndoAlt, enabled: _planner.Modified, tooltip: Loc.T("Throws away every change since the last save")))
         {
             _planner.Reset(_original.MakeClone());
         }
         ImGui.SameLine();
-        if (M3Widgets.IconButton("##undo", FontAwesomeIcon.Undo, "撤销 (Ctrl+Z)", enabled: _planner.CanUndo))
+        if (M3Widgets.IconButton("##undo", FontAwesomeIcon.Undo, Loc.T("Undo (Ctrl+Z)"), enabled: _planner.CanUndo))
         {
             _planner.Undo();
         }
         ImGui.SameLine();
-        if (M3Widgets.IconButton("##redo", FontAwesomeIcon.Redo, "重做 (Ctrl+Y)", enabled: _planner.CanRedo))
+        if (M3Widgets.IconButton("##redo", FontAwesomeIcon.Redo, Loc.T("Redo (Ctrl+Y)"), enabled: _planner.CanRedo))
         {
             _planner.Redo();
         }
 
         ImGui.SameLine(0, M3.Space3);
-        if (M3Widgets.Button("##starter", "自动补充减伤", M3ButtonStyle.Tonal, FontAwesomeIcon.Magic, tooltip: "为尚未覆盖的全屏攻击安排本职业的减伤技能，坦克还会为死刑安排减伤"))
+        if (M3Widgets.Button("##starter", Loc.T("Starter cooldowns"), M3ButtonStyle.Tonal, FontAwesomeIcon.Magic, tooltip: Loc.T("Places your job's mitigation on raid-wides (and tank-busters for tanks) that aren't covered yet")))
         {
             var added = _planner.AddStarterEntries();
-            SetStatus(added > 0 ? $"已为尚未覆盖的全屏攻击和死刑安排 {added} 次减伤" : "没有可添加的减伤：本职业能减伤的机制均已覆盖，或本职业没有减伤轨道", added > 0 ? M3Severity.Success : M3Severity.Info);
+            SetStatus(added > 0 ? Loc.F("Placed {0} cooldowns on uncovered raid-wides and tank-busters", added) : Loc.T("Nothing to add: every mechanic the job can mitigate is already covered, or the job has no mitigation tracks"), added > 0 ? M3Severity.Success : M3Severity.Info);
         }
         ImGui.SameLine();
-        if (M3Widgets.Button("##replay", "对比回放", M3ButtonStyle.Tonal, FontAwesomeIcon.History, tooltip: "在计划旁显示你在该次战斗中实际使用的技能"))
+        if (M3Widgets.Button("##replay", Loc.T("Compare with replay"), M3ButtonStyle.Tonal, FontAwesomeIcon.History, tooltip: Loc.T("Shows your casts from a recorded pull next to the plan")))
         {
             _replayFiles = null;
             M3Menu.Open("##replays");
         }
         DrawReplayMenu();
         ImGui.SameLine();
-        if (M3Widgets.Button("##replaytimings", "使用回放时间", M3ButtonStyle.Outlined, FontAwesomeIcon.Stopwatch, enabled: _replayEncounter != null, tooltip: _replayEncounter != null ? "将各阶段时长调整为与已加载的回放一致" : "请先加载回放"))
+        if (M3Widgets.Button("##replaytimings", Loc.T("Use replay timings"), M3ButtonStyle.Outlined, FontAwesomeIcon.Stopwatch, enabled: _replayEncounter != null, tooltip: _replayEncounter != null ? Loc.T("Makes the phase lengths match the loaded replay") : Loc.T("Load a replay first")))
         {
             ApplyReplayTimings();
         }
         ImGui.SameLine();
-        if (M3Widgets.Button("##party", "小队视图", M3ButtonStyle.Outlined, FontAwesomeIcon.Users, tooltip: "在时间轴上并排显示各职业在本场战斗中启用的计划（只读）"))
+        if (M3Widgets.Button("##party", Loc.T("Party view"), M3ButtonStyle.Outlined, FontAwesomeIcon.Users, tooltip: Loc.T("Shows the active plan of every job for this fight side by side on a timeline (read-only)")))
         {
             _ = new PlanPartyWindow(_db, _planner.Plan.MakeClone(), _stateMachine);
         }
 
         ImGui.SameLine(0, M3.Space3);
-        if (M3Widgets.Button("##tracks", "轨道", M3ButtonStyle.Outlined, FontAwesomeIcon.LayerGroup, tooltip: "添加或移除在本计划中显示轨道的模块"))
+        if (M3Widgets.Button("##tracks", Loc.T("Tracks"), M3ButtonStyle.Outlined, FontAwesomeIcon.LayerGroup, tooltip: Loc.T("Add or remove the modules whose tracks appear in this plan")))
         {
             M3Menu.Open("##modules");
         }
         DrawModulesMenu();
         ImGui.SameLine();
-        if (M3Widgets.Button("##columns", "列", M3ButtonStyle.Outlined, FontAwesomeIcon.Columns, tooltip: "显示或隐藏时间轴上的单条轨道"))
+        if (M3Widgets.Button("##columns", Loc.T("Columns"), M3ButtonStyle.Outlined, FontAwesomeIcon.Columns, tooltip: Loc.T("Show or hide individual tracks on the timeline")))
         {
             M3Menu.Open("##columns");
         }
         DrawColumnsMenu();
 
         ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - ImGui.GetFrameHeight()));
-        if (M3Widgets.IconButton("##more", FontAwesomeIcon.EllipsisV, "分享、导入或删除"))
+        if (M3Widgets.IconButton("##more", FontAwesomeIcon.EllipsisV, Loc.T("Share, import or delete")))
         {
             M3Menu.Open("##more");
         }
@@ -236,13 +236,13 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         ImGui.Dummy(new(0, M3.Space1));
         if (_planner.UncoveredCount == 0 && _planner.IssueCount == 0)
         {
-            M3Widgets.Pill("##ok", "未发现问题", M3.Scheme.Success, FontAwesomeIcon.CheckCircle);
+            M3Widgets.Pill("##ok", Loc.T("No problems found"), M3.Scheme.Success, FontAwesomeIcon.CheckCircle);
         }
         else
         {
             if (_planner.UncoveredCount > 0)
             {
-                M3Widgets.Pill("##uncovered", $"{_planner.UncoveredCount} 个机制没有减伤", M3.Scheme.Error, FontAwesomeIcon.ExclamationCircle, "未安排减伤的全屏攻击（坦克还包括死刑），在时间轴上以红圈标记，在表格中显示为“无”");
+                M3Widgets.Pill("##uncovered", Loc.F("{0} mechanics without mitigation", _planner.UncoveredCount), M3.Scheme.Error, FontAwesomeIcon.ExclamationCircle, Loc.T("Raid-wides (and tank-busters for tanks) with nothing planned; they have red rings on the timeline and 'none' in the sheet"));
             }
             if (_planner.IssueCount > 0)
             {
@@ -250,7 +250,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
                 {
                     ImGui.SameLine();
                 }
-                M3Widgets.Pill("##issues", $"{_planner.IssueCount} 个条目有警告", M3.Scheme.Warning, FontAwesomeIcon.ExclamationTriangle, "使用时冷却尚未结束或等级要求高于计划等级的技能，以红色边框标记");
+                M3Widgets.Pill("##issues", Loc.F("{0} entries with warnings", _planner.IssueCount), M3.Scheme.Warning, FontAwesomeIcon.ExclamationTriangle, Loc.T("Entries used before their cooldown is ready or above the plan's level; they have red outlines"));
             }
         }
 
@@ -258,7 +258,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         {
             ImGui.SameLine(0, M3.Space3);
             ImGui.AlignTextToFramePadding();
-            M3Text.Draw($"正在加载 {_replayFile}…", M3TextStyle.Muted);
+            M3Text.Draw(Loc.F("Loading {0}...", _replayFile), M3TextStyle.Muted);
             ImGui.SameLine();
             M3Widgets.LinearProgress(new(160 * M3.Scale, 4 * M3.Scale), _replayProgress.Value);
         }
@@ -296,19 +296,19 @@ public sealed class PlanEditorWindow : RebornPanelWindow
 
     private void DrawInspector()
     {
-        using (var card = M3Card.Begin("selection", "所选条目", FontAwesomeIcon.MousePointer, M3.Scheme.Primary))
+        using (var card = M3Card.Begin("selection", Loc.T("Selected entry"), FontAwesomeIcon.MousePointer, M3.Scheme.Primary))
         {
             DrawSelection();
         }
-        using (var card = M3Card.Begin("plan", "计划", FontAwesomeIcon.ClipboardList, M3.Scheme.Secondary))
+        using (var card = M3Card.Begin("plan", Loc.T("Plan"), FontAwesomeIcon.ClipboardList, M3.Scheme.Secondary))
         {
             DrawPlanSettings();
         }
-        using (var card = M3Card.Begin("phases", "阶段", FontAwesomeIcon.ListOl, M3.Scheme.Tertiary, subtitle: "各阶段预计时长及要显示的机制顺序"))
+        using (var card = M3Card.Begin("phases", Loc.T("Phases"), FontAwesomeIcon.ListOl, M3.Scheme.Tertiary, subtitle: Loc.T("Expected length of each phase, and which mechanic order to show")))
         {
             DrawPhases();
         }
-        using (var card = M3ExpandableCard.Begin("help", "编辑器使用说明", ref _helpExpanded, FontAwesomeIcon.QuestionCircle))
+        using (var card = M3ExpandableCard.Begin("help", Loc.T("How to use the editor"), ref _helpExpanded, FontAwesomeIcon.QuestionCircle))
         {
             if (card.Expanded)
             {
@@ -322,30 +322,30 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         var selection = _planner.Selection;
         if (selection.Count == 0)
         {
-            M3Text.Draw("点击条目进行编辑，在轨道上拖动以新建条目，或点击机制为其添加技能。", M3TextStyle.Muted, true);
+            M3Text.Draw(Loc.T("Click an entry to edit it, drag in a track to create one, or click a mechanic to add a cooldown for it."), M3TextStyle.Muted, true);
             return;
         }
 
         if (selection.Count > 1)
         {
-            M3Text.Draw($"已选择 {selection.Count} 个条目", M3TextStyle.Title);
+            M3Text.Draw(Loc.F("{0} entries selected", selection.Count), M3TextStyle.Title);
             ImGui.Dummy(new(0, M3.Space1));
-            if (M3Widgets.Button("##dupmany", "创建副本", M3ButtonStyle.Tonal, FontAwesomeIcon.Copy))
+            if (M3Widgets.Button("##dupmany", Loc.T("Duplicate"), M3ButtonStyle.Tonal, FontAwesomeIcon.Copy))
             {
                 _planner.DuplicateSelection();
             }
             ImGui.SameLine();
-            if (M3Widgets.Button("##disablemany", "禁用", M3ButtonStyle.Outlined, FontAwesomeIcon.EyeSlash))
+            if (M3Widgets.Button("##disablemany", Loc.T("Disable"), M3ButtonStyle.Outlined, FontAwesomeIcon.EyeSlash))
             {
                 _planner.SetSelectionDisabled(true);
             }
             ImGui.SameLine();
-            if (M3Widgets.Button("##enablemany", "启用", M3ButtonStyle.Outlined, FontAwesomeIcon.Eye))
+            if (M3Widgets.Button("##enablemany", Loc.T("Enable"), M3ButtonStyle.Outlined, FontAwesomeIcon.Eye))
             {
                 _planner.SetSelectionDisabled(false);
             }
             ImGui.SameLine();
-            if (M3Widgets.Button("##deletemany", "删除", M3ButtonStyle.Danger, FontAwesomeIcon.Trash))
+            if (M3Widgets.Button("##deletemany", Loc.T("Delete"), M3ButtonStyle.Danger, FontAwesomeIcon.Trash))
             {
                 _planner.DeleteSelection();
             }
@@ -361,12 +361,12 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         ImGui.Dummy(new(0, M3.Space1));
         PlanEntryEditor.Draw(track, element);
         ImGui.Dummy(new(0, M3.Space1));
-        if (M3Widgets.Button("##dup", "创建副本", M3ButtonStyle.Tonal, FontAwesomeIcon.Copy, tooltip: "Ctrl+D"))
+        if (M3Widgets.Button("##dup", Loc.T("Duplicate"), M3ButtonStyle.Tonal, FontAwesomeIcon.Copy, tooltip: Loc.T("Ctrl+D")))
         {
             _planner.DuplicateSelection();
         }
         ImGui.SameLine();
-        if (M3Widgets.Button("##delete", "删除", M3ButtonStyle.Danger, FontAwesomeIcon.Trash, tooltip: "Delete 键"))
+        if (M3Widgets.Button("##delete", Loc.T("Delete"), M3ButtonStyle.Danger, FontAwesomeIcon.Trash, tooltip: Loc.T("Delete key")))
         {
             _planner.DeleteSelection();
         }
@@ -376,18 +376,18 @@ public sealed class PlanEditorWindow : RebornPanelWindow
     {
         var plan = _planner.Plan;
         var width = ImGui.GetContentRegionAvail().X;
-        M3Text.Draw("名称", M3TextStyle.Label);
-        if (M3TextField.Draw("##name", "计划名称", ref plan.Name, width))
+        M3Text.Draw(Loc.T("Name"), M3TextStyle.Label);
+        if (M3TextField.Draw("##name", Loc.T("Plan name"), ref plan.Name, width))
         {
             _planner.NotifyPlanChanged();
         }
 
         ImGui.Dummy(new(0, M3.Space1));
-        M3Text.Draw("由谁执行计划中的技能", M3TextStyle.Label);
+        M3Text.Draw(Loc.T("Who presses planned actions"), M3TextStyle.Label);
         ImGui.SameLine();
-        M3Widgets.HelpMarker("计划中的技能只能由一个插件执行。\n自动：Rotation Solver Reborn 开启自动循环时由它执行，否则由 BossMod 执行。\nBossMod：由 BossMod 执行，且不通知 Rotation Solver Reborn。\nRotation Solver Reborn：BossMod 仅通过 IPC 发送计划，不自行执行技能。");
+        M3Widgets.HelpMarker(Loc.T("Only one plugin should press the planned actions.\nAutomatic: Rotation Solver Reborn while its autorotation is on, otherwise BossMod.\nBossMod: BossMod presses them and Rotation Solver Reborn isn't told about them.\nRotation Solver Reborn: BossMod only reports them over IPC and never presses them itself."));
         var executor = (int)plan.Executor;
-        if (M3Widgets.Combo("##executor", ref executor, _executorLabels, width))
+        if (M3Widgets.Combo("##executor", ref executor, ExecutorLabels, width))
         {
             plan.Executor = (PlanExecutor)executor;
             _planner.NotifyPlanChanged();
@@ -403,7 +403,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
             var phase = tree.Phases[i];
             using var id = ImRaii.PushId(i);
             ImGui.AlignTextToFramePadding();
-            M3Text.Draw(phase.Name.Length > 0 ? phase.Name : $"阶段 {i + 1}");
+            M3Text.Draw(phase.Name.Length > 0 ? phase.Name : Loc.F("Phase {0}", i + 1));
             ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionAvail().X + ImGui.GetCursorPosX() - fieldWidth));
             var duration = phase.Duration;
             if (M3Widgets.NumberField("##duration", ref duration, fieldWidth, 1f, 0f, phase.MaxTime, "%.1f", "s"))
@@ -417,7 +417,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
                 var segments = new M3Segment[branches];
                 for (var b = 0; b < branches; ++b)
                 {
-                    segments[b] = new($"顺序 {(char)('A' + b)}", Tooltip: "本阶段有多种机制顺序，请选择要显示的顺序");
+                    segments[b] = new(Loc.F("Order {0}", (char)('A' + b)), Tooltip: Loc.T("This phase has alternative mechanic orders; pick which one to show"));
                 }
                 var picked = M3Widgets.SegmentedButtons("##branch", segments, _planner.PhaseBranches[i], ImGui.GetContentRegionAvail().X);
                 if (picked >= 0 && picked != _planner.PhaseBranches[i])
@@ -430,12 +430,12 @@ public sealed class PlanEditorWindow : RebornPanelWindow
 
     private static void DrawHelp()
     {
-        M3Text.Bullet("点击机制，在机制发生前添加技能。");
-        M3Text.Bullet("时间轴：在轨道上拖动以新建条目。拖动条目可移动它，默认吸附到机制，按住 Alt 可自由放置。拖动下边缘可调整执行窗口的长度。");
-        M3Text.Bullet("点击选中条目，按住 Ctrl 点击可多选。右键禁用条目，按住 Shift 右键点击可删除。");
-        M3Text.Bullet("Ctrl+Z / Ctrl+Y 撤销和重做，Ctrl+C / Ctrl+V 复制并在鼠标处粘贴，Ctrl+D 创建副本，Delete 删除所选条目。");
-        M3Text.Bullet("机制表：圆点表示为该机制使用技能，横线表示先前使用的技能仍在生效，灰色单元格表示技能仍在冷却。点击单元格添加或移除技能，按住 Ctrl 点击可选中，右键查看更多选项。Ctrl+V 可在鼠标指向的机制前粘贴。");
-        M3Text.Bullet("橙色角标表示 Rotation Solver Reborn 无法读取的条目，仅在由 BossMod 执行计划时生效。");
+        M3Text.Bullet(Loc.T("Click a mechanic to add a cooldown just before it."));
+        M3Text.Bullet(Loc.T("Timeline: drag in a track to create an entry, drag an entry to move it (it snaps to mechanics; hold Alt to place it freely) and drag its bottom edge to resize the window."));
+        M3Text.Bullet(Loc.T("Click to select, Ctrl+click to select several. Right-click disables an entry, Shift+right-click deletes it."));
+        M3Text.Bullet(Loc.T("Ctrl+Z / Ctrl+Y undo and redo, Ctrl+C / Ctrl+V copy and paste at the mouse, Ctrl+D duplicates, Delete removes the selection."));
+        M3Text.Bullet(Loc.T("Mechanic sheet: a dot is a cooldown pressed for that mechanic, a line means one pressed earlier is still active, and a grey cell means the action would still be on cooldown. Click a cell to add or remove, Ctrl+click to select, right-click for other options. Ctrl+V pastes before the mechanic under the mouse."));
+        M3Text.Bullet(Loc.T("An orange corner marks entries Rotation Solver Reborn can't read; those are only pressed while BossMod presses planned actions."));
     }
 
     private void RequestQuickAdd(StateMachineTree.Node node)
@@ -459,8 +459,8 @@ public sealed class PlanEditorWindow : RebornPanelWindow
 
         var node = _quickAddNode;
         var hit = _planner.Tree.Phases[node.PhaseID].StartTime + node.Time;
-        var name = node.State.Name.Length > 0 ? node.State.Name : $"状态 {node.State.ID:X}";
-        M3Menu.Heading($"在 {hit:f1} 秒的“{name}”{ColumnStateMachine.HintTags(node.State.EndHint)} 前");
+        var name = node.State.Name.Length > 0 ? node.State.Name : Loc.F("state {0:X}", node.State.ID);
+        M3Menu.Heading(Loc.F("Before '{0}'{1} at {2:f1}s", name, ColumnStateMachine.HintTags(node.State.EndHint), hit));
 
         var anySuggested = false;
         foreach (var cols in _planner.StrategyColumns)
@@ -484,7 +484,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         }
         if (!anySuggested)
         {
-            M3Text.Draw("此机制暂无减伤建议", M3TextStyle.Faint);
+            M3Text.Draw(Loc.T("No mitigation suggestions for this mechanic"), M3TextStyle.Faint);
         }
 
         M3Menu.Divider();
@@ -524,7 +524,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
 
         var plan = _planner.Plan;
         Action? post = null;
-        M3Menu.Heading("本计划中的模块（按住 Shift 移除）");
+        M3Menu.Heading(Loc.T("In this plan (hold Shift to remove)"));
         var shift = ImGui.GetIO().KeyShift;
         for (var i = 0; i < plan.Modules.Count; ++i)
         {
@@ -533,18 +533,18 @@ public sealed class PlanEditorWindow : RebornPanelWindow
             var index = i;
             var canUp = i > 0 && plan.Modules[i - 1].Definition.Order == m.Definition.Order;
             var canDown = i < plan.Modules.Count - 1 && plan.Modules[i + 1].Definition.Order == m.Definition.Order;
-            if (M3Widgets.IconButton("##up", FontAwesomeIcon.ArrowUp, "上移", enabled: canUp))
+            if (M3Widgets.IconButton("##up", FontAwesomeIcon.ArrowUp, Loc.T("Move up"), enabled: canUp))
             {
                 post += () => _planner.SwapModules(index, false);
             }
             ImGui.SameLine();
-            if (M3Widgets.IconButton("##down", FontAwesomeIcon.ArrowDown, "下移", enabled: canDown))
+            if (M3Widgets.IconButton("##down", FontAwesomeIcon.ArrowDown, Loc.T("Move down"), enabled: canDown))
             {
                 post += () => _planner.SwapModules(index, true);
             }
             ImGui.SameLine();
             var added = true;
-            if (M3Widgets.LabeledCheckbox(m.Definition.DisplayName, ref added, shift, tooltip: shift ? null : "按住 Shift 移除") && !added)
+            if (M3Widgets.LabeledCheckbox(m.Definition.DisplayName, ref added, shift, tooltip: shift ? null : Loc.T("Hold Shift to remove")) && !added)
             {
                 post += () => _planner.RemoveModule(index);
             }
@@ -552,7 +552,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         }
 
         M3Menu.Divider();
-        M3Menu.Heading("可用模块");
+        M3Menu.Heading(Loc.T("Available"));
         foreach (var (mt, m) in RotationModuleRegistry.Modules)
         {
             if (m.Definition.RelatedBossModule != null && m.Definition.RelatedBossModule != plan.Encounter || !m.Definition.Classes[(int)plan.Class] || plan.Modules.Exists(pm => pm.Type == mt))
@@ -617,23 +617,23 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         {
             return;
         }
-        if (M3Menu.Item("##share", "复制分享码", FontAwesomeIcon.ShareAlt, tooltip: "其他玩家可以在“冷却计划”页面导入此分享码"))
+        if (M3Menu.Item("##share", Loc.T("Copy share string"), FontAwesomeIcon.ShareAlt, tooltip: Loc.T("A short string other players can import from the Cooldown plans page")))
         {
             ImGui.SetClipboardText(PlanShare.Encode(_planner.Plan));
-            SetStatus("已将分享码复制到剪贴板", M3Severity.Success);
+            SetStatus(Loc.T("Copied a share string to the clipboard"), M3Severity.Success);
         }
-        if (M3Menu.Item("##json", "复制 JSON", FontAwesomeIcon.Code))
+        if (M3Menu.Item("##json", Loc.T("Copy JSON"), FontAwesomeIcon.Code))
         {
             ImGui.SetClipboardText(PlanShare.EncodeJson(_planner.Plan));
-            SetStatus("已将计划的 JSON 复制到剪贴板", M3Severity.Success);
+            SetStatus(Loc.T("Copied the plan's JSON to the clipboard"), M3Severity.Success);
         }
-        if (M3Menu.Item("##paste", "从剪贴板替换", FontAwesomeIcon.Paste, tooltip: "使用剪贴板中的分享码或计划 JSON 替换本计划，可撤销"))
+        if (M3Menu.Item("##paste", Loc.T("Replace from clipboard"), FontAwesomeIcon.Paste, tooltip: Loc.T("Replaces this plan with a share string or plan JSON from the clipboard; undo brings it back")))
         {
             var error = _planner.ImportFromClipboard();
-            SetStatus(error ?? "已用剪贴板中的计划替换本计划", error != null ? M3Severity.Error : M3Severity.Success);
+            SetStatus(error ?? Loc.T("Replaced the plan with the one from the clipboard"), error != null ? M3Severity.Error : M3Severity.Success);
         }
         M3Menu.Divider();
-        if (M3Menu.Item("##deleteplan", "删除计划…", FontAwesomeIcon.Trash))
+        if (M3Menu.Item("##deleteplan", Loc.T("Delete plan..."), FontAwesomeIcon.Trash))
         {
             _openDelete = true;
         }
@@ -646,12 +646,12 @@ public sealed class PlanEditorWindow : RebornPanelWindow
             M3Dialog.Open("##confirmdelete");
             _openDelete = false;
         }
-        using var dialog = M3Dialog.Begin("##confirmdelete", "删除此计划？", $"将从计划库中删除 {_original.Class} 的“{_original.Name}”。此操作无法撤销。", FontAwesomeIcon.Trash);
+        using var dialog = M3Dialog.Begin("##confirmdelete", Loc.T("Delete this plan?"), Loc.F("'{0}' for {1} will be removed from the plan database. This can't be undone.", _original.Name, _original.Class), FontAwesomeIcon.Trash);
         if (!dialog.IsOpen)
         {
             return;
         }
-        if (M3Dialog.Actions(_deleteActions) == 1)
+        if (M3Dialog.Actions(DeleteActions) == 1)
         {
             _db.ModifyPlan(_original, null);
             IsOpen = false;
@@ -668,7 +668,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         var dir = UIPlanDatabaseEditor.ReplayDirectory;
         if (dir == null || !dir.Exists)
         {
-            M3Text.Draw("回放文件夹不存在。请先录制一次该战斗。", M3TextStyle.Muted);
+            M3Text.Draw(Loc.T("The replay folder doesn't exist yet. Record a pull of this fight first."), M3TextStyle.Muted);
             return;
         }
         if (_replayFiles == null)
@@ -683,10 +683,10 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         }
         if (_replayFiles.Count == 0)
         {
-            M3Text.Draw("未找到回放。请先录制一次该战斗。", M3TextStyle.Muted);
+            M3Text.Draw(Loc.T("No replays found. Record a pull of this fight first."), M3TextStyle.Muted);
             return;
         }
-        M3Menu.Heading("最近的回放");
+        M3Menu.Heading(Loc.T("Recent replays"));
         for (var i = 0; i < _replayFiles.Count; ++i)
         {
             var file = _replayFiles[i];
@@ -717,7 +717,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         _replayLoad = null;
         if (!task.IsCompletedSuccessfully)
         {
-            SetStatus($"无法加载 {_replayFile}", M3Severity.Error);
+            SetStatus(Loc.F("Couldn't load {0}", _replayFile), M3Severity.Error);
             return;
         }
 
@@ -742,7 +742,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
 
         if (best == null || player == null)
         {
-            SetStatus($"{_replayFile} 中没有 {_planner.Plan.Class} 参与本场战斗的记录", M3Severity.Warning);
+            SetStatus(Loc.F("{0} has no pull of this fight with a {1}", _replayFile, _planner.Plan.Class), M3Severity.Warning);
             return;
         }
 
@@ -756,7 +756,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
             }
         }
         _planner.SetComparison(actions, best.Time.Start);
-        SetStatus($"正在显示你在 {_replayFile} 中一场持续 {best.Time.Duration:f0} 秒的战斗中使用的技能（时间轴上的白点）", M3Severity.Success);
+        SetStatus(Loc.F("Showing your casts (white dots on the timeline) from a {0:f0}s pull in {1}", best.Time.Duration, _replayFile), M3Severity.Success);
     }
 
     private void ApplyReplayTimings()
@@ -782,7 +782,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
             phaseStart = phase.Exit;
         }
         _planner.ApplyPhaseDurations(durations);
-        SetStatus("已将各阶段时长与回放同步", M3Severity.Success);
+        SetStatus(Loc.T("Phase lengths now match the replay"), M3Severity.Success);
     }
 
     private void Save()
@@ -792,6 +792,6 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         _db.ModifyPlan(stillStored ? _original : null, newPlan);
         _original = newPlan;
         _planner.Modified = false;
-        SetStatus($"已保存“{newPlan.Name}”", M3Severity.Success);
+        SetStatus(Loc.F("Saved '{0}'", newPlan.Name), M3Severity.Success);
     }
 }

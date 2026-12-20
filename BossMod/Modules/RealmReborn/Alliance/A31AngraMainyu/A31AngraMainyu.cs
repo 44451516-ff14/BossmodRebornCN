@@ -4,7 +4,7 @@ class DoubleVision(BossModule module) : Components.RaidwideCast(module, (uint)AI
 class MortalGaze1(BossModule module) : Components.CastGaze(module, (uint)AID.MortalGaze1);
 sealed class MortalGaze2(BossModule module) : Components.CastGaze(module, (uint)AID.MortalGaze2);
 sealed class Stare(BossModule module) : Components.Cleave(module, (uint)AID.Stare, new AOEShapeRect(63.2f, 4f), activeWhileCasting: false);
-sealed class EyesOnMe(BossModule module) : Components.SimpleAOEs(module, (uint)AID.EyesOnMe, 31.8f);
+sealed class EyesOnMe(BossModule module) : Components.RaidwideCast(module, (uint)AID.EyesOnMe, "Raidwide (kill Daewa)");
 sealed class Paralyze(BossModule module) : Components.CastInterruptHint(module, (uint)AID.Paralyze, showNameInHint: true);
 sealed class Adds(BossModule module) : Components.AddsMulti(module, [(uint)OID.FinalHourglass, (uint)OID.GrimReaper, (uint)OID.AngraMainyusDaewa], 1);
 
@@ -64,11 +64,11 @@ sealed class Brands(BossModule module) : Components.GenericAOEs(module, (uint)AI
 
         if (actor.FindStatus((uint)SID.BrandOfTheSullen) != null)
         {
-            hints.Add("站到红色（愤怒）一侧！");
+            hints.Add("Stand on red (Ireful) side!");
         }
         else if (actor.FindStatus((uint)SID.BrandOfTheIreful) != null)
         {
-            hints.Add("站到白色（忧郁）一侧！");
+            hints.Add("Stand on white (Sullen) side!");
         }
     }
 }
@@ -99,7 +99,7 @@ abstract class PlayerCountCircle(BossModule module, uint iconID, uint resolve, i
 
     private int CountInside() => _target == null ? 0 : Raid.WithoutSlot().CountInRadius(_target.Position, Radius);
 
-    private bool IsSafe(int count) => count > 0 && count % requireMultipleOf == 0;
+    private bool IsSafe(int count) => count % requireMultipleOf != 0;
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
@@ -111,29 +111,22 @@ abstract class PlayerCountCircle(BossModule module, uint iconID, uint resolve, i
         var count = CountInside();
         if (IsSafe(count))
         {
-            hints.Add($"人数符合要求（{count} 人），保持站位", false);
+            hints.Add($"人数安全（{count}），留在此处", false);
         }
         else
         {
-            hints.Add(requireMultipleOf == 2 ? $"{count} 不是偶数，快离开！" : $"{count} 不是 3 的倍数，快离开！");
+            hints.Add(requireMultipleOf == 2 ? $"{count} 是偶数，快离开！" : $"{count} 是 3 的倍数，快离开！");
         }
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        if (_target == null || !actor.Position.InCircle(_target.Position, Radius))
+        if (_target == null || actor == _target)
         {
             return;
         }
 
-        if (IsSafe(CountInside()))
-        {
-            hints.AddForbiddenZone(new SDInvertedCircle(_target.Position, Radius), _activation);
-        }
-        else
-        {
-            hints.AddForbiddenZone(new SDCircle(_target.Position, Radius), _activation);
-        }
+        hints.AddForbiddenZone(new SDCircle(_target.Position, Radius), _activation);
     }
 
     public override void DrawArenaForeground(int pcSlot, Actor pc)
@@ -190,6 +183,12 @@ sealed class Roulette(BossModule module) : Components.GenericAOEs(module, (uint)
 
     public override void OnActorCreated(Actor actor)
     {
+        if (actor.OID == (uint)OID.GrimReaper && _active)
+        {
+            Resolve();
+            return;
+        }
+
         if (actor.OID != (uint)OID.FinalHourglass || _active)
         {
             return;
@@ -215,12 +214,28 @@ sealed class Roulette(BossModule module) : Components.GenericAOEs(module, (uint)
         }
     }
 
+    public override void OnActorEAnim(Actor actor, uint state)
+    {
+        if (state == 0x00010010u && _active && _dir != null && PointerDir(actor.OID) != null)
+        {
+            Resolve();
+        }
+    }
+
     public override void OnActorDeath(Actor actor)
     {
         if (actor.OID == (uint)OID.FinalHourglass)
         {
             LockIfStopped();
         }
+    }
+
+    private void Resolve()
+    {
+        _active = false;
+        _dir = null;
+        _lit = null;
+        _litAt = _until = default;
     }
 
     public override void OnActorDestroyed(Actor actor)
@@ -276,11 +291,11 @@ sealed class Roulette(BossModule module) : Components.GenericAOEs(module, (uint)
         var left = GlassesAlive();
         if (left > 0)
         {
-            hints.Add($"轮盘：击破沙漏（剩余 {left} 个）！");
+            hints.Add($"Roulette: kill hourglasses ({left} left)!");
         }
         else if (Showing)
         {
-            hints.Add("轮盘：离开扇形范围！");
+            hints.Add("Roulette: GTFO from cone!");
         }
     }
 }
@@ -288,14 +303,16 @@ sealed class Roulette(BossModule module) : Components.GenericAOEs(module, (uint)
 sealed class DoomPads(BossModule module) : BossComponent(module)
 {
     private const float PlatformRadius = 2f;
+    private static readonly uint[] _cycle = [(uint)OID.DoomPlatformNW, (uint)OID.DoomPlatformNE, (uint)OID.DoomPlatformSE, (uint)OID.DoomPlatformSW];
     private BitMask _dooms;
     private Actor? _activePlatform;
+    private int _lastFaded = -1;
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         if (_dooms[slot])
         {
-            hints.Add("站到发光的平台上解除死亡宣告！");
+            hints.Add("Cleanse your doom on glowy platform!");
         }
     }
 
@@ -315,12 +332,23 @@ sealed class DoomPads(BossModule module) : BossComponent(module)
         }
     }
 
-    public override void OnActorEState(Actor actor, ushort state)
+    public override void OnActorEAnim(Actor actor, uint state)
     {
-        if (state == 0x4 && actor.OID is (uint)OID.DoomPlatformNE or (uint)OID.DoomPlatformNW or (uint)OID.DoomPlatformSE or (uint)OID.DoomPlatformSW)
+        if (state != 0x00010010u)
         {
-            _activePlatform = actor;
+            return;
         }
+
+        var index = Array.IndexOf(_cycle, actor.OID);
+        if (index < 0)
+        {
+            return;
+        }
+
+        var step = _lastFaded >= 0 && (index - _lastFaded + 4) % 4 == 3 ? 3 : 1;
+        _lastFaded = index;
+        var next = Module.Enemies(_cycle[(index + step) % 4]);
+        _activePlatform = next.Count != 0 ? next[0] : null;
     }
 
     public override void OnStatusGain(Actor actor, ref ActorStatus status)

@@ -9,13 +9,13 @@ public sealed class UIRotationModule
     {
         ImGui.TextUnformatted(definition.DisplayName);
         ImGui.TextUnformatted(definition.Description);
-        ImGui.TextUnformatted($"L{definition.MinLevel}-{definition.MaxLevel} {string.Join(" ", GetClasses(definition))}");
-        ImGui.TextUnformatted($"作者/贡献者：{definition.Author}");
-        ImGui.TextUnformatted($"质量：{(int)definition.Quality}/{(int)RotationModuleQuality.Count - 1} {GeneratedEnumMetadata.For(definition.Quality).Attribute<PropertyDisplayAttribute>()?.Label ?? ""}");
+        ImGui.TextUnformatted(Loc.F("L{0}-{1} {2}", definition.MinLevel, definition.MaxLevel, string.Join(" ", GetClasses(definition))));
+        ImGui.TextUnformatted(Loc.F("Author/contributors: {0}", definition.Author));
+        ImGui.TextUnformatted(Loc.F("Quality: {0}/{1} {2}", (int)definition.Quality, (int)RotationModuleQuality.Count - 1, GeneratedEnumMetadata.For(definition.Quality).Attribute<PropertyDisplayAttribute>()?.Label ?? ""));
         using (ImRaii.Disabled())
         {
-            ImGui.TextUnformatted($"类型：{type.FullName}");
-            ImGui.TextUnformatted($"执行顺序组：{definition.Order}");
+            ImGui.TextUnformatted(Loc.F("Class: {0}", type.FullName));
+            ImGui.TextUnformatted(Loc.F("Order group: {0}", definition.Order));
         }
     }
 

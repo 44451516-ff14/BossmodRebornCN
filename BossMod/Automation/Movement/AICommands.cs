@@ -6,40 +6,40 @@ sealed class AICommands : IDisposable
 {
     public static readonly (string, string)[] Help =
     [
-        ("on", "开启自动移动。"),
-        ("off", "关闭自动移动。"),
-        ("toggle", "切换自动移动开关。"),
-        ("ui", "显示或隐藏自动移动窗口。"),
-        ("follow slotX", "跟随指定位置的队员，例如 follow slot1。"),
-        ("follow name", "按名字跟随指定队员。"),
-        ("movement", "在完整移动和仅调整身位之间切换。"),
-        ("movement full/positional", "设置为完整移动或仅调整身位。"),
-        ("forbidmovement", "暂停或恢复自动移动。"),
-        ("forbidmovement on/off", "暂停（on）或恢复（off）自动移动。"),
-        ("idlewhilemounted", "切换骑乘时保持静止。"),
-        ("idlewhilemounted on/off", "开启或关闭骑乘时保持静止。"),
-        ("followcombat", "切换战斗中跟随；关闭时也会关闭首领战跟随。"),
-        ("followcombat on/off", "开启或关闭战斗中跟随；关闭时也会关闭首领战跟随。"),
-        ("followmodule", "切换首领战跟随；开启时也会开启战斗中跟随。"),
-        ("followmodule on/off", "开启或关闭首领战跟随；开启时也会开启战斗中跟随。"),
-        ("followoutofcombat", "切换战斗外跟随。"),
-        ("followoutofcombat on/off", "开启或关闭战斗外跟随。"),
-        ("followtarget", "切换跟随当前目标。"),
-        ("followtarget on/off", "开启或关闭跟随当前目标。"),
-        ("targetmaster", "切换是否将跟随的队员设为焦点目标。"),
-        ("positional X", "设置身位：any（任意）、flank（侧面）、rear（背面）或 front（正面）。"),
-        ("maxdistancetarget X", "设置当前职能与目标的最大距离，单位为星码（防护及近战默认 2.6，治疗及远程默认 15）。"),
-        ("maxdistanceslot X", "设置与跟随队员的距离，单位为星码（默认 1）。"),
-        ("mindistance X", "设置当前职能与目标的最小距离，单位为星码（默认 0）。"),
-        ("prefdistance X", "设置与危险区域的额外距离，单位为星码（默认 0）。"),
-        ("movedelay X", "设置反应延迟，单位为秒（默认 0）。"),
-        ("useactions", "切换是否允许自动移动选择目标并使用技能。"),
-        ("useactions on/off", "允许（on）或禁止（off）自动移动选择目标并使用技能。"),
-        ("manualtarget", "切换自动移动的手动选目标模式。"),
-        ("manualtarget on/off", "开启或关闭自动移动的手动选目标模式。"),
-        ("obstaclemaps", "切换是否加载障碍物地图。"),
-        ("obstaclemaps on/off", "开启或关闭障碍物地图加载。"),
-        ("setpresetname X", "设置预设并开启自动移动，例如 setpresetname movement only。使用 null 清除预设。"),
+        ("on", Loc.N("Turns automovement on.")),
+        ("off", Loc.N("Turns automovement off.")),
+        ("toggle", Loc.N("Turns automovement on or off.")),
+        ("ui", Loc.N("Shows or hides the automovement window.")),
+        ("follow slotX", Loc.N("Follows the party member in that slot, e.g. follow slot1.")),
+        ("follow name", Loc.N("Follows the party member with that name.")),
+        ("movement", Loc.N("Switches movement between full and positional only.")),
+        ("movement full/positional", Loc.N("Sets movement to full or positional only.")),
+        ("forbidmovement", Loc.N("Pauses or resumes movement.")),
+        ("forbidmovement on/off", Loc.N("Pauses (on) or resumes (off) movement.")),
+        ("idlewhilemounted", Loc.N("Toggles staying idle while mounted.")),
+        ("idlewhilemounted on/off", Loc.N("Sets staying idle while mounted on or off.")),
+        ("followcombat", Loc.N("Toggles following in combat. Turning it off also stops following during boss fights.")),
+        ("followcombat on/off", Loc.N("Sets following in combat on or off. Off also stops following during boss fights.")),
+        ("followmodule", Loc.N("Toggles following during boss fights. Turning it on also turns on following in combat.")),
+        ("followmodule on/off", Loc.N("Sets following during boss fights on or off. On also turns on following in combat.")),
+        ("followoutofcombat", Loc.N("Toggles following out of combat.")),
+        ("followoutofcombat on/off", Loc.N("Sets following out of combat on or off.")),
+        ("followtarget", Loc.N("Toggles following your target.")),
+        ("followtarget on/off", Loc.N("Sets following your target on or off.")),
+        ("targetmaster", Loc.N("Toggles focus targeting the followed party member.")),
+        ("positional X", Loc.N("Sets the positional: any, flank, rear or front.")),
+        ("maxdistancetarget X", Loc.N("Sets the maximum target distance for your current role in yalms. (default = 2.6)")),
+        ("maxdistanceslot X", Loc.N("Sets the follow distance in yalms. (default = 1)")),
+        ("mindistance X", Loc.N("Sets the minimum target distance for your current role in yalms. (default = 0)")),
+        ("prefdistance X", Loc.N("Sets the extra distance from danger zones in yalms. (default = 0)")),
+        ("movedelay X", Loc.N("Sets the reaction delay in seconds. (default = 0)")),
+        ("useactions", Loc.N("Toggles whether automovement picks targets and uses actions.")),
+        ("useactions on/off", Loc.N("Lets automovement pick targets and use actions (on), or stops it (off).")),
+        ("manualtarget", Loc.N("Toggles manual targeting for automovement.")),
+        ("manualtarget on/off", Loc.N("Sets manual targeting for automovement on or off.")),
+        ("obstaclemaps", Loc.N("Toggles loading obstacle maps.")),
+        ("obstaclemaps on/off", Loc.N("Sets loading obstacle maps on or off.")),
+        ("setpresetname X", Loc.N("Sets the preset and turns automovement on, e.g. setpresetname movement only. Use null to clear it.")),
     ];
 
     private readonly record struct Toggle(string Name, string Label, Func<AIConfig, bool> Get, Action<AIConfig, bool> Set);
@@ -47,10 +47,10 @@ sealed class AICommands : IDisposable
 
     private static readonly Toggle[] _toggles =
     [
-        new("FORBIDMOVEMENT", "禁止移动", c => c.ForbidMovement, (c, v) => c.ForbidMovement = v),
-        new("IDLEWHILEMOUNTED", "骑乘时静止", c => c.ForbidAIMovementMounted, (c, v) => c.ForbidAIMovementMounted = v),
-        new("FOLLOWOUTOFCOMBAT", "战斗外跟随", c => c.FollowOutOfCombat, (c, v) => c.FollowOutOfCombat = v),
-        new("FOLLOWCOMBAT", "战斗中跟随", c => c.FollowDuringCombat, (c, v) =>
+        new("FORBIDMOVEMENT", "Forbid movement", c => c.ForbidMovement, (c, v) => c.ForbidMovement = v),
+        new("IDLEWHILEMOUNTED", "Idle while mounted", c => c.ForbidAIMovementMounted, (c, v) => c.ForbidAIMovementMounted = v),
+        new("FOLLOWOUTOFCOMBAT", "Follow out of combat", c => c.FollowOutOfCombat, (c, v) => c.FollowOutOfCombat = v),
+        new("FOLLOWCOMBAT", "Follow during combat", c => c.FollowDuringCombat, (c, v) =>
         {
             c.FollowDuringCombat = v;
             if (!v)
@@ -58,7 +58,7 @@ sealed class AICommands : IDisposable
                 c.FollowDuringActiveBossModule = false;
             }
         }),
-        new("FOLLOWMODULE", "首领模块激活时跟随", c => c.FollowDuringActiveBossModule, (c, v) =>
+        new("FOLLOWMODULE", "Follow during active boss module", c => c.FollowDuringActiveBossModule, (c, v) =>
         {
             c.FollowDuringActiveBossModule = v;
             if (v)
@@ -66,20 +66,23 @@ sealed class AICommands : IDisposable
                 c.FollowDuringCombat = true;
             }
         }),
-        new("FOLLOWTARGET", "跟随目标", c => c.FollowTarget, (c, v) => c.FollowTarget = v),
-        new("USEACTIONS", "使用技能", c => c.AllowActions, (c, v) => c.AllowActions = v),
-        new("FORBIDACTIONS", "禁用技能", c => !c.AllowActions, (c, v) => c.AllowActions = !v),
-        new("MANUALTARGET", "手动选目标", c => c.ManualTarget2, (c, v) => c.ManualTarget2 = v),
-        new("OBSTACLEMAPS", "障碍物地图", c => c.UseObstacleMaps, (c, v) => c.UseObstacleMaps = v),
+        new("FOLLOWTARGET", "Following targets", c => c.FollowTarget, (c, v) => c.FollowTarget = v),
+        new("USEACTIONS", "Use actions", c => c.AllowActions, (c, v) => c.AllowActions = v),
+        new("FORBIDACTIONS", "Forbid actions", c => !c.AllowActions, (c, v) => c.AllowActions = !v),
+        new("MANUALTARGET", "Manual targeting", c => c.ManualTarget2, (c, v) => c.ManualTarget2 = v),
+        new("OBSTACLEMAPS", "Obstacle maps", c => c.UseObstacleMaps, (c, v) => c.UseObstacleMaps = v),
+#if DEBUG
+        new("NAVREBORN", "NavReborn obstacle avoidance", c => c.UseNavReborn, (c, v) => c.UseNavReborn = v),
+#endif
     ];
 
     private static readonly Number[] _numbers =
     [
-        new("MAXDISTANCETARGET", "与目标的最大距离", "y", "距离", (c, role, v) => SetTargetDistance(c, role, v, false)),
-        new("MAXDISTANCESLOT", "与跟随队员的最大距离", "y", "距离", (c, _, v) => c.MaxDistanceToSlot = v),
-        new("MINDISTANCE", "与目标的最小距离", "y", "距离", (c, role, v) => SetTargetDistance(c, role, v, true)),
-        new("PREFDISTANCE", "与危险区域的额外距离", "y", "距离", (c, _, v) => c.PreferredDistance = v),
-        new("MOVEDELAY", "反应延迟", "s", "延迟", (c, _, v) => (float)(c.MoveDelay = v)),
+        new("MAXDISTANCETARGET", "Max distance to target", "y", "distance", (c, role, v) => SetTargetDistance(c, role, v, false)),
+        new("MAXDISTANCESLOT", "Max distance to slot", "y", "distance", (c, _, v) => c.MaxDistanceToSlot = v),
+        new("MINDISTANCE", "Minimum distance to target", "y", "distance", (c, role, v) => SetTargetDistance(c, role, v, true)),
+        new("PREFDISTANCE", "Extra distance from danger zones", "y", "distance", (c, _, v) => c.PreferredDistance = v),
+        new("MOVEDELAY", "Reaction delay", "s", "delay", (c, _, v) => (float)(c.MoveDelay = v)),
     ];
 
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
@@ -88,7 +91,7 @@ sealed class AICommands : IDisposable
     public AICommands(AIManager ai)
     {
         _ai = ai;
-        Service.CommandManager.AddHandler("/bmrai", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "切换自动移动" });
+        Service.CommandManager.AddHandler("/bmrai", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "Toggle AI mode" });
     }
 
     public void Dispose() => Service.CommandManager.RemoveHandler("/bmrai");
@@ -146,7 +149,7 @@ sealed class AICommands : IDisposable
                 break;
             case "UI":
                 _config.DrawUI = !_config.DrawUI;
-                Echo($"[BMRAI] 自动移动窗口已{(_config.DrawUI ? "显示" : "隐藏")}。");
+                Echo($"[BMRAI] Automovement window is now {(_config.DrawUI ? "shown" : "hidden")}");
                 Fire(true);
                 break;
             case "FOLLOW":
@@ -162,7 +165,7 @@ sealed class AICommands : IDisposable
                 Fire(HandleSetPreset(args));
                 break;
             default:
-                Echo($"[BMRAI] 未知命令：{args[0]}");
+                Echo($"[BMRAI] Unknown command: {args[0]}");
                 break;
         }
     }
@@ -194,14 +197,14 @@ sealed class AICommands : IDisposable
                     value = false;
                     break;
                 default:
-                    Echo($"[BMRAI] 未知的 {toggle.Name.ToLowerInvariant()} 命令参数：{args[1]}");
+                    Echo($"[BMRAI] Unknown {toggle.Name.ToLowerInvariant()} command: {args[1]}");
                     return false;
             }
         }
 
         var snapshot = (_config.FollowDuringCombat, _config.FollowDuringActiveBossModule);
         toggle.Set(_config, value);
-        Echo($"[BMRAI] {toggle.Label}已{(toggle.Get(_config) ? "启用" : "禁用")}。");
+        Echo($"[BMRAI] {toggle.Label} is now {(toggle.Get(_config) ? "enabled" : "disabled")}");
         return before != toggle.Get(_config) || snapshot != (_config.FollowDuringCombat, _config.FollowDuringActiveBossModule);
     }
 
@@ -209,18 +212,18 @@ sealed class AICommands : IDisposable
     {
         if (args.Length < 2)
         {
-            Echo($"[BMRAI] 缺少{number.Kind}数值。");
+            Echo($"[BMRAI] Missing {number.Kind} value.");
             return false;
         }
 
         if (!float.TryParse(args[1].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !float.IsFinite(value))
         {
-            Echo($"[BMRAI] 无效的{number.Kind}数值。");
+            Echo($"[BMRAI] Invalid {number.Kind} value.");
             return false;
         }
 
         value = number.Set(_config, _ai.WorldState.Party.Player()?.Role ?? Role.None, value);
-        Echo($"[BMRAI] {number.Label}已设为 {value.ToString(CultureInfo.InvariantCulture)}{number.Unit}");
+        Echo($"[BMRAI] {number.Label} set to {value.ToString(CultureInfo.InvariantCulture)}{number.Unit}");
         return true;
     }
 
@@ -236,7 +239,7 @@ sealed class AICommands : IDisposable
     {
         if (args.Length < 2)
         {
-            Echo("[BMRAI] 缺少跟随目标。");
+            Echo("[BMRAI] Missing follow target.");
             return false;
         }
 
@@ -252,7 +255,7 @@ sealed class AICommands : IDisposable
         var memberIndex = FindPartyMemberByName(memberName);
         if (memberIndex < 0)
         {
-            Echo($"[BMRAI] 未知队员：{memberName}");
+            Echo($"[BMRAI] Unknown party member: {memberName}");
             return false;
         }
 
@@ -281,11 +284,11 @@ sealed class AICommands : IDisposable
                     _config.MovementMode = AIMovementMode.PositionalOnly;
                     break;
                 default:
-                    Echo($"[BMRAI] 未知移动模式：{args[1]}");
+                    Echo($"[BMRAI] Unknown movement mode: {args[1]}");
                     return false;
             }
         }
-        Echo($"[BMRAI] 移动模式已设为{(_config.MovementMode == AIMovementMode.Full ? "完整移动" : "仅调整身位")}。");
+        Echo($"[BMRAI] Movement is now {(_config.MovementMode == AIMovementMode.Full ? "full" : "positional only")}");
         return before != _config.MovementMode;
     }
 
@@ -293,7 +296,7 @@ sealed class AICommands : IDisposable
     {
         if (args.Length < 2)
         {
-            Echo("[BMRAI] 缺少身位类型。");
+            Echo("[BMRAI] Missing positional type.");
             return false;
         }
 
@@ -307,13 +310,13 @@ sealed class AICommands : IDisposable
         };
         if (positional == null)
         {
-            Echo($"[BMRAI] 未知身位：{args[1]}");
+            Echo($"[BMRAI] Unknown positional: {args[1]}");
             return false;
         }
 
         var before = _config.DesiredPositional;
         _config.DesiredPositional = positional.Value;
-        Echo($"[BMRAI] 期望身位已设为 {_config.DesiredPositional}");
+        Echo($"[BMRAI] Desired positional set to {_config.DesiredPositional}");
         return before != _config.DesiredPositional;
     }
 
@@ -321,7 +324,7 @@ sealed class AICommands : IDisposable
     {
         if (args.Length < 2)
         {
-            Echo("请指定预设名称。");
+            Echo("Specify a preset name.");
             return false;
         }
 
@@ -330,7 +333,7 @@ sealed class AICommands : IDisposable
         if (userInput == "null" || string.IsNullOrWhiteSpace(userInput))
         {
             _ai.SetPreset(null, true);
-            Echo("已清除预设。");
+            Echo("Cleared the preset.");
             return before != _config.PresetName;
         }
 
@@ -339,12 +342,12 @@ sealed class AICommands : IDisposable
         {
             if (_config.EchoToChat)
             {
-                Service.ChatGui.PrintError($"找不到预设“{userInput}”");
+                Service.ChatGui.PrintError($"Failed to find preset '{userInput}'");
             }
             return false;
         }
 
-        Echo($"预设已从“{_ai.Preset?.Name ?? "无"}”切换为“{preset.Name}”。");
+        Echo($"Changed preset from '{_ai.Preset?.Name ?? "<n/a>"}' to '{preset.Name}'");
         _ai.SetPreset(preset, true);
         return before != _config.PresetName;
     }

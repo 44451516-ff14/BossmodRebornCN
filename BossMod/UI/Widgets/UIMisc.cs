@@ -76,7 +76,7 @@ public static class UIMisc
 
     // button that is disabled unless shift is held, useful for 'dangerous' operations like deletion
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool DangerousButton(string label, float width = default) => Button(label, !ImGui.IsKeyDown(ImGuiKey.ModShift), "Hold shift", width);
+    public static bool DangerousButton(string label, float width = default) => Button(label, !ImGui.IsKeyDown(ImGuiKey.ModShift), Loc.T("Hold shift"), width);
 
     public static void TextUnderlined(Vector4 colour, string text)
     {
@@ -87,7 +87,7 @@ public static class UIMisc
         cur.X += size.X;
         ImGui.GetWindowDrawList().PathLineTo(cur);
         ImGui.GetWindowDrawList().PathStroke(ImGui.ColorConvertFloat4ToU32(colour));
-        ImGui.TextColored(colour, text);
+        ImGui.TextColored(M3.TextColor(colour), text);
     }
 
     public static void Image(ISharedImmediateTexture? icon, Vector2 size)

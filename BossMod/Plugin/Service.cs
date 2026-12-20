@@ -18,6 +18,7 @@ public sealed class Service
     [PluginService] public static IGameConfig GameConfig { get; private set; }
     [PluginService] public static IGameInteropProvider Hook { get; private set; }
     [PluginService] public static ISigScanner SigScanner { get; private set; }
+    [PluginService] public static IDutyState DutyState { get; private set; }
     [PluginService] public static ICondition Condition { get; private set; }
     [PluginService] public static IFramework Framework { get; private set; }
     [PluginService] public static ITextureProvider Texture { get; private set; }
@@ -48,9 +49,11 @@ public sealed class Service
 
     public static ImFontPtr IconFont => UiBuilder.IconFont;
 
-#pragma warning restore CA2211
-
     public static readonly ConfigRoot Config = new();
 
     public static BossModuleMainWindow? BossModWindow;
+    public static ReplayUploader? ReplayUploader;
+    public static ReplayLibrary? ReplayLibrary;
+
+#pragma warning restore CA2211
 }

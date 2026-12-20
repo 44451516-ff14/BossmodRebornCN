@@ -1,5 +1,6 @@
 using BossMod.AI;
 using BossMod.Autorotation;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Plugin;
 using RebornMaterial;
@@ -14,6 +15,12 @@ internal static class MaterialUI
     private static SettingsWindow? _settings;
     private static readonly List<FoldHost> _folds = [];
     private static bool _frameFailed;
+    private static bool _densityApplied;
+    private static bool _lastCompact;
+    private static float _lastTextScale;
+    private static float _lastElementScale;
+    private static float _lastPaddingScale;
+    private static float _lastMotionScale;
 
     internal static bool ReducedMotion => _dalamud?.UiBuilder.ShouldUseReducedMotion ?? false;
 
@@ -39,26 +46,27 @@ internal static class MaterialUI
         M3Brand.Version = $"v{typeof(MaterialUI).Assembly.GetName().Version}";
         M3Brand.FallbackIcon = FontAwesomeIcon.Dragon;
         M3Brand.SetLogoResource(typeof(MaterialUI).Assembly, "BossMod.RebornUI.Images.Logo.png");
-        M3Appearance.ApplyDensity();
+        ApplyDensityIfNeeded();
+        Loc.Update(dalamud, _interfaceConfig.Language);
         _dalamud = dalamud;
 
         dalamud.UiBuilder.Draw += BeginFrame;
 
         _settings = new(Service.Config, ws, replayDir, presets, plans);
 
-        var rotationHost = FoldHost.Wrap<PlanWindow>("冷却计划", new(400f, 400f), new() { MinimumSize = new(260f, 140f), MaximumSize = new(5000f, 5000f) },
-            () => RotationStatus(rotation, ai), ["编辑预设"]);
+        var rotationHost = FoldHost.Wrap<PlanWindow>(Loc.N("Cooldown plan"), new(400f, 400f), new() { MinimumSize = new(260f, 140f), MaximumSize = new(5000f, 5000f) },
+            () => RotationStatus(rotation, ai), [Loc.N("Edit presets")]);
         if (rotationHost != null)
         {
             _folds.Add(rotationHost);
         }
 
-        var aiHost = FoldHost.Wrap<AIManagementWindow>("自动移动", new(460f, 540f), new() { MinimumSize = new(300f, 160f), MaximumSize = new(5000f, 5000f) },
-            () => AIStatus(ai), null, new FoldHost.HostAction(FontAwesomeIcon.Cog, "打开自动移动设置", () => OpenSettings(nameof(AIConfig))));
+        var aiHost = FoldHost.Wrap<AIManagementWindow>(Loc.N("Automovement"), new(460f, 540f), new() { MinimumSize = new(300f, 160f), MaximumSize = new(5000f, 5000f) },
+            () => AIStatus(ai), null, new FoldHost.HostAction(FontAwesomeIcon.Cog, Loc.N("Open the automovement settings"), () => OpenSettings(nameof(AIConfig))));
         if (aiHost != null)
         {
             aiHost.FoldedAction = new(() => ai.Beh != null, on => AIControls.SetEnabled(ai, on),
-                FontAwesomeIcon.Pause, "停止自动移动", FontAwesomeIcon.Play, "启动自动移动");
+                FontAwesomeIcon.Pause, Loc.N("Stop automovement"), FontAwesomeIcon.Play, Loc.N("Start automovement"));
             _folds.Add(aiHost);
         }
     }
@@ -137,12 +145,14 @@ internal static class MaterialUI
             _settings = null;
         }
         Try(M3.Dispose);
+        Loc.Reset();
         ModuleViewer.ResetIconCache();
         _lastRotationPresetName = null;
         _lastRotationStatus = "";
         _interfaceConfig = null;
         _dalamud = null;
         _frameFailed = false;
+        _densityApplied = false;
     }
 
     private static void Try(Action action)
@@ -166,9 +176,10 @@ internal static class MaterialUI
 
         try
         {
-            if (_interfaceConfig != null)
+            ApplyDensityIfNeeded();
+            if (_dalamud is { } dalamud && _interfaceConfig is { } config)
             {
-                M3Appearance.ApplyDensity();
+                Loc.Update(dalamud, config.Language);
             }
             M3.BeginFrame();
         }
@@ -179,28 +190,52 @@ internal static class MaterialUI
         }
     }
 
+    private static void ApplyDensityIfNeeded()
+    {
+        if (_interfaceConfig is not { } cfg)
+        {
+            return;
+        }
+
+        if (!_densityApplied || _lastCompact != cfg.CompactSettings || _lastTextScale != cfg.TextScale || _lastElementScale != cfg.ElementScale
+            || _lastPaddingScale != cfg.PaddingScale || _lastMotionScale != cfg.MotionScale)
+        {
+            _densityApplied = true;
+            _lastCompact = cfg.CompactSettings;
+            _lastTextScale = cfg.TextScale;
+            _lastElementScale = cfg.ElementScale;
+            _lastPaddingScale = cfg.PaddingScale;
+            _lastMotionScale = cfg.MotionScale;
+            M3Appearance.ApplyDensity();
+        }
+    }
+
     private static string? _lastRotationPresetName;
     private static string _lastRotationStatus = "";
+    private static int _lastRotationVersion;
 
     private static (string, Vector4?) RotationStatus(PlanManager rotation, AIManager ai)
     {
         if (rotation.PlanSuspended)
         {
-            return ("计划已暂停", M3.Scheme.Error);
+            return (Loc.T("Plan suspended"), M3.Scheme.Error);
         }
         var preset = ai.Preset;
         if (preset == null)
         {
-            return ("当前没有启用预设", null);
+            return (Loc.T("No preset active"), null);
         }
         var name = preset.Name;
-        if (_lastRotationPresetName != name)
+        if (_lastRotationPresetName != name || _lastRotationVersion != Loc.Version)
         {
             _lastRotationPresetName = name;
-            _lastRotationStatus = $"运行中：{name}";
+            _lastRotationVersion = Loc.Version;
+            _lastRotationStatus = Loc.F("Running {0}", name);
         }
         return (_lastRotationStatus, M3.Severity(M3Severity.Success));
     }
+
+    internal static Vector4 TextColor(uint color) => M3.TextColor(ImGui.ColorConvertU32ToFloat4(color));
 
     private static (string, Vector4?) AIStatus(AIManager ai)
     {

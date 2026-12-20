@@ -15,30 +15,30 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
         {
             base.DrawSidebar();
 
-            if (ImGui.InputFloat3("最小边界", ref e.MinBounds))
+            if (ImGui.InputFloat3("Min bounds", ref e.MinBounds))
             {
                 owner.MarkModified();
             }
 
-            if (ImGui.InputFloat3("最大边界", ref e.MaxBounds))
+            if (ImGui.InputFloat3("Max bounds", ref e.MaxBounds))
             {
                 owner.MarkModified();
             }
 
-            ImGui.TextUnformatted($"地图区域: {e.Origin} + {Bitmap.Width}x{Bitmap.Height} * {Bitmap.PixelSize}");
-            if (ImGui.InputInt("半宽格数", ref e.ViewWidth))
+            ImGui.TextUnformatted($"Map area: {e.Origin} + {Bitmap.Width}x{Bitmap.Height} * {Bitmap.PixelSize}");
+            if (ImGui.InputInt("Half-width in cells", ref e.ViewWidth))
             {
                 owner.MarkModified();
             }
 
-            if (ImGui.InputInt("半高格数", ref e.ViewHeight))
+            if (ImGui.InputInt("Half-height in cells", ref e.ViewHeight))
             {
                 owner.MarkModified();
             }
 
-            ImGui.TextUnformatted("调整分辨率:");
+            ImGui.TextUnformatted($"Change resolution:");
             ImGui.SameLine();
-            if (ImGui.Button("增加"))
+            if (ImGui.Button("increase"))
             {
                 var newBitmap = new Bitmap(Bitmap.Width * 2, Bitmap.Height * 2, Bitmap.Color0, Bitmap.Color1, Bitmap.Resolution * 2);
                 Bitmap.FullRegion.UpsampleTo(newBitmap, 0, 0);
@@ -46,7 +46,7 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
                 --ZoomLevel;
             }
             ImGui.SameLine();
-            if (ImGui.Button("降低"))
+            if (ImGui.Button("decrease"))
             {
                 var newBitmap = new Bitmap(Bitmap.Width / 2, Bitmap.Height / 2, Bitmap.Color0, Bitmap.Color1, Bitmap.Resolution / 2);
                 Bitmap.FullRegion.DownsampleTo(newBitmap, 0, 0, true);
@@ -54,12 +54,12 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
                 ++ZoomLevel;
             }
 
-            if (ImGui.Button("保存"))
+            if (ImGui.Button("Save"))
             {
                 Bitmap.Save(owner.Obstacles.RootPath + e.Filename);
             }
             ImGui.SameLine();
-            if (ImGui.Button("重新加载"))
+            if (ImGui.Button("Reload"))
             {
                 using var stream = File.OpenRead(owner.Obstacles.RootPath + e.Filename);
                 CheckpointNoClone(new(stream));
@@ -70,28 +70,28 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
             using (ImRaii.Disabled(_deltaCells == 0))
             {
                 ImGui.SameLine();
-                if (ImGui.Button("左侧"))
+                if (ImGui.Button("left"))
                 {
                     var newBitmap = new Bitmap(Bitmap.Width + _deltaCells, Bitmap.Height, Bitmap.Color0, Bitmap.Color1, Bitmap.Resolution);
                     Bitmap.FullRegion.CopyTo(newBitmap, _deltaCells, 0);
                     CheckpointNoClone(newBitmap);
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("上方"))
+                if (ImGui.Button("top"))
                 {
                     var newBitmap = new Bitmap(Bitmap.Width, Bitmap.Height + _deltaCells, Bitmap.Color0, Bitmap.Color1, Bitmap.Resolution);
                     Bitmap.FullRegion.CopyTo(newBitmap, 0, _deltaCells);
                     CheckpointNoClone(newBitmap);
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("右侧"))
+                if (ImGui.Button("right"))
                 {
                     var newBitmap = new Bitmap(Bitmap.Width + _deltaCells, Bitmap.Height, Bitmap.Color0, Bitmap.Color1, Bitmap.Resolution);
                     Bitmap.FullRegion.CopyTo(newBitmap, 0, 0);
                     CheckpointNoClone(newBitmap);
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("下方"))
+                if (ImGui.Button("bottom"))
                 {
                     var newBitmap = new Bitmap(Bitmap.Width, Bitmap.Height + _deltaCells, Bitmap.Color0, Bitmap.Color1, Bitmap.Resolution);
                     Bitmap.FullRegion.CopyTo(newBitmap, 0, 0);
@@ -107,12 +107,12 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
                 var py = (int)playerOffset.Z;
                 var playerDeepInObstacle = px >= 0 && py >= 0 && px < Bitmap.Width && py < Bitmap.Height && Bitmap[px, py]
                     && (px == 0 || Bitmap[px - 1, py]) && (py == 0 || Bitmap[px, py - 1]) && (px == (Bitmap.Width - 1) || Bitmap[px + 1, py]) && (py == (Bitmap.Height - 1) || Bitmap[px, py + 1]);
-                using var color = ImRaii.PushColor(ImGuiCol.Text, Colors.TextColor3, playerDeepInObstacle);
-                ImGui.TextUnformatted($"玩家格子: {px}x{py}");
+                using var color = ImRaii.PushColor(ImGuiCol.Text, RebornUI.MaterialUI.TextColor(Colors.TextColor3), playerDeepInObstacle);
+                ImGui.TextUnformatted($"Player cell: {px}x{py}");
                 if (playerDeepInObstacle)
                 {
                     ImGui.SameLine();
-                    UIMisc.HelpMarker("警告：玩家深入障碍物内部，寻路可能找不到合适的离开路径...");
+                    UIMisc.HelpMarker("Warning: player is deep in the obstacle, pathfinding won't find a good way out...");
                 }
             }
 
@@ -154,21 +154,21 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
         protected override void DrawSidebar()
         {
             var player = _owner.Obstacles.World.Party.Player();
-            ImGui.TextUnformatted("IPC 临时地图");
-            ImGui.TextUnformatted($"生成任务: {_owner.Obstacles.GenerationStatus}");
-            ImGui.TextUnformatted($"键: {_e.Filename}");
-            ImGui.TextUnformatted($"边界 最小 {_e.MinBounds}  最大 {_e.MaxBounds}");
-            ImGui.TextUnformatted($"原点 {_e.Origin}  网格 {Bitmap.Width}x{Bitmap.Height}  单元格 {Bitmap.PixelSize:F3} yalms");
+            ImGui.TextUnformatted("IPC temp map");
+            ImGui.TextUnformatted($"Generation task: {_owner.Obstacles.GenerationStatus}");
+            ImGui.TextUnformatted($"Key: {_e.Filename}");
+            ImGui.TextUnformatted($"Bounds min {_e.MinBounds}  max {_e.MaxBounds}");
+            ImGui.TextUnformatted($"Origin {_e.Origin}  grid {Bitmap.Width}x{Bitmap.Height}  cell {Bitmap.PixelSize:F3} yalms");
 
             if (player != null)
             {
                 var playerOffset = ((player.Position - _e.Origin) / Bitmap.PixelSize).Floor();
-                ImGui.TextUnformatted($"玩家格子: {playerOffset.X}x/{playerOffset.Z}z");
+                ImGui.TextUnformatted($"Player cell: {playerOffset.X}x/{playerOffset.Z}z");
             }
 
             if (HoveredPixel.x >= 0 && HoveredPixel.y >= 0)
             {
-                ImGui.TextUnformatted($"悬停格子: {HoveredPixel.x}x{HoveredPixel.y}");
+                ImGui.TextUnformatted($"Hovered cell: {HoveredPixel.x}x{HoveredPixel.y}");
                 var y = player?.PosRot.Y ?? 0;
                 var tl = _e.Origin + new WDir(HoveredPixel.x, HoveredPixel.y) * Bitmap.PixelSize;
                 var br = tl + new WDir(Bitmap.PixelSize, Bitmap.PixelSize);
@@ -207,33 +207,33 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
 
     public void Draw()
     {
-        ImGui.TextUnformatted($"数据库根目录: {Obstacles.RootPath}");
+        ImGui.TextUnformatted($"Database root: {Obstacles.RootPath}");
 
         ImGui.Separator();
-        ImGui.TextUnformatted("临时地图 (IPC / 内存)");
+        ImGui.TextUnformatted("Temp map (IPC / memory)");
         var gen = Obstacles.GenerationStatus;
         if (gen is not TaskStatus.RanToCompletion)
         {
-            ImGui.TextUnformatted($"构建任务: {gen}");
+            ImGui.TextUnformatted($"Build task: {gen}");
         }
 
         if (Obstacles.TempMapMeta is not { } meta)
         {
-            ImGui.TextDisabled("未加载临时地图。");
+            ImGui.TextDisabled("No temp map loaded.");
         }
         else
         {
             ImGui.TextUnformatted($"{meta.Filename}  {meta.Width}x{meta.Height} cells");
-            if (ImGui.Button("打开查看器##tempObstacle") && Obstacles.TryCloneTempMap(out var ent, out var bmp))
+            if (ImGui.Button("Open viewer##tempObstacle") && Obstacles.TryCloneTempMap(out var ent, out var bmp))
             {
-                _ = new UISimpleWindow($"临时障碍物地图: {ent.Filename}", new TempMapViewer(this, bmp, ent).Draw, true, new(1000, 1000));
+                _ = new UISimpleWindow($"Temp obstacle map: {ent.Filename}", new TempMapViewer(this, bmp, ent).Draw, true, new(1000, 1000));
             }
         }
 
         var curZoneEntries = Obstacles.Database.Entries.GetValueOrDefault(Obstacles.CurrentKey());
         using (ImRaii.Disabled(!Obstacles.CanEditDatabase()))
         {
-            if (ImGui.Button("创建新区块"))
+            if (ImGui.Button("Create new region"))
             {
                 CreateRegion();
             }
@@ -241,44 +241,44 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
             ImGui.SameLine();
             using (ImRaii.Disabled(!_dbModified))
             {
-                if (ImGui.Button("保存"))
+                if (ImGui.Button("Save"))
                 {
                     SaveDatabase();
                 }
             }
 
             ImGui.SameLine();
-            if (ImGui.Button(_dbModified ? "还原" : "重新加载"))
+            if (ImGui.Button(_dbModified ? "Revert" : "Reload"))
             {
                 ReloadDatabase();
             }
         }
 
-        ImGui.DragFloat3("地图最小边界", ref _minBounds, 1, -1024, 1024);
-        ImGui.DragFloat3("地图最大边界", ref _maxBounds, 1, -1024, 1024);
+        ImGui.DragFloat3("Map min bounds", ref _minBounds, 1, -1024, 1024);
+        ImGui.DragFloat3("Map max bounds", ref _maxBounds, 1, -1024, 1024);
 
-        if (ImGui.Button("将当前位置添加为额外种子点") && Obstacles.World.Party.Player() is { } player)
+        if (ImGui.Button("Add current location as extra seed point") && Obstacles.World.Party.Player() is { } player)
         {
             _extraPoints.Add(player.PosRot.XYZ());
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("清除点位"))
+        if (ImGui.Button("Clear points"))
         {
             _extraPoints.Clear();
         }
 
-        foreach (var _ in _tree.Node("额外点位", _extraPoints.Count == 0))
+        foreach (var _ in _tree.Node("Extra points", _extraPoints.Count == 0))
         {
             _tree.LeafNodes(_extraPoints, Utils.Vec3String);
         }
 
-        foreach (var n in _tree.Node($"当前区域: {Obstacles.World.CurrentZone}.{Obstacles.World.CurrentCFCID}###curr", curZoneEntries == null || curZoneEntries.Count == 0))
+        foreach (var n in _tree.Node($"Current zone: {Obstacles.World.CurrentZone}.{Obstacles.World.CurrentCFCID}###curr", curZoneEntries == null || curZoneEntries.Count == 0))
         {
             DrawEntries(curZoneEntries ?? []);
         }
 
-        foreach (var n in _tree.Nodes(Obstacles.Database.Entries, kv => new($"区域 {kv.Key >> 16}.{kv.Key & 0xFFFF}", kv.Value.Count == 0)))
+        foreach (var n in _tree.Nodes(Obstacles.Database.Entries, kv => new($"Zone {kv.Key >> 16}.{kv.Key & 0xFFFF}", kv.Value.Count == 0)))
         {
             DrawEntries(n.Value);
         }
@@ -298,7 +298,7 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
             var index = i;
             using (ImRaii.Disabled(i == 0))
             {
-                if (ImGui.Button("上移"))
+                if (ImGui.Button("Move up"))
                 {
                     modifications += () => (entries[index], entries[index - 1]) = (entries[index - 1], entries[index]);
                 }
@@ -307,20 +307,20 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
             ImGui.SameLine();
             using (ImRaii.Disabled(i == entries.Count - 1))
             {
-                if (ImGui.Button("下移"))
+                if (ImGui.Button("Move down"))
                 {
                     modifications += () => (entries[index], entries[index + 1]) = (entries[index + 1], entries[index]);
                 }
             }
 
             ImGui.SameLine();
-            if (ImGui.Button("删除"))
+            if (ImGui.Button("Delete"))
             {
                 modifications += () => DeleteMap(entries, index);
             }
 
             ImGui.SameLine();
-            if (ImGui.Button("编辑"))
+            if (ImGui.Button("Edit"))
             {
                 OpenEditor(entries[index]);
             }
@@ -380,6 +380,6 @@ sealed class DebugObstacles(ObstacleMapManager obstacles)
     {
         using var stream = File.OpenRead(Obstacles.RootPath + entry.Filename);
         var editor = new Editor(this, new(stream), entry);
-        _ = new UISimpleWindow($"障碍物地图 {entry.Filename}", editor.Draw, true, new(1000, 1000));
+        _ = new UISimpleWindow($"Obstacle map {entry.Filename}", editor.Draw, true, new(1000, 1000));
     }
 }

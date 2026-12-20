@@ -1,4 +1,4 @@
-using BossMod.Autorotation;
+﻿using BossMod.Autorotation;
 using BossMod.RebornUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -48,32 +48,32 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
 
     private static readonly (TimelineLanes Lane, string Label, FontAwesomeIcon Icon)[] _laneOptions =
     [
-        (TimelineLanes.Pulls, "战斗场次", FontAwesomeIcon.Flag),
-        (TimelineLanes.States, "状态", FontAwesomeIcon.ProjectDiagram),
-        (TimelineLanes.BossCasts, "首领读条", FontAwesomeIcon.Bolt),
-        (TimelineLanes.OtherCasts, "其他读条", FontAwesomeIcon.Magic),
-        (TimelineLanes.Problems, "问题", FontAwesomeIcon.ExclamationTriangle),
-        (TimelineLanes.Markers, "标记", FontAwesomeIcon.MapPin),
-        (TimelineLanes.Tethers, "连线", FontAwesomeIcon.Link),
-        (TimelineLanes.Icons, "图标", FontAwesomeIcon.Star),
-        (TimelineLanes.Environment, "地图效果与副本控制器", FontAwesomeIcon.Map),
-        (TimelineLanes.Components, "组件", FontAwesomeIcon.PuzzlePiece)
+        (TimelineLanes.Pulls, "Pulls", FontAwesomeIcon.Flag),
+        (TimelineLanes.States, "States", FontAwesomeIcon.ProjectDiagram),
+        (TimelineLanes.BossCasts, "Boss casts", FontAwesomeIcon.Bolt),
+        (TimelineLanes.OtherCasts, "Other casts", FontAwesomeIcon.Magic),
+        (TimelineLanes.Problems, "Problems", FontAwesomeIcon.ExclamationTriangle),
+        (TimelineLanes.Markers, "Markers", FontAwesomeIcon.MapPin),
+        (TimelineLanes.Tethers, "Tethers", FontAwesomeIcon.Link),
+        (TimelineLanes.Icons, "Icons", FontAwesomeIcon.Star),
+        (TimelineLanes.Environment, "Map effects and director", FontAwesomeIcon.Map),
+        (TimelineLanes.Components, "Components", FontAwesomeIcon.PuzzlePiece)
     ];
 
     private static readonly M3Segment[] _moduleViews =
     [
-        new("概览", FontAwesomeIcon.InfoCircle, "当前模块的状态、场地、错误和异常"),
-        new("组件", FontAwesomeIcon.PuzzlePiece, "查看各组件的实时数据、检查字段，或在场地上隐藏组件"),
-        new("历史", FontAwesomeIcon.History, "模块加载、启动、停止和卸载的时间，组件添加与移除的时间，场地变化和异常"),
-        new("缺失枚举", FontAwesomeIcon.Code, "模块枚举中缺少的对象、技能、状态、图标和连线 ID")
+        new("Overview", FontAwesomeIcon.InfoCircle, "State, arena, errors and exceptions of the active module"),
+        new("Components", FontAwesomeIcon.PuzzlePiece, "Live data of each component, a field inspector, and hiding components in the arena"),
+        new("History", FontAwesomeIcon.History, "When modules loaded, started, stopped and unloaded, when components came and went, arena changes and exceptions"),
+        new("Enum gaps", FontAwesomeIcon.Code, "Object, action, status, icon and tether IDs the module's enums lack")
     ];
 
     private const string ModuleKey = "##module";
 
     private static readonly M3Segment[] _eventViews =
     [
-        new("时间轴", FontAwesomeIcon.Stream, "按时间顺序显示敌人和场地的所有事件，重复事件会合并"),
-        new("原始数据", FontAwesomeIcon.Database, "以完整树状结构显示操作、服务器数据包、参与者和战斗详情")
+        new("Timeline", FontAwesomeIcon.Stream, "Everything enemies and the arena did, in order, with repeats folded together"),
+        new("Raw data", FontAwesomeIcon.Database, "The full trees of operations, server packets, participants and encounter details")
     ];
 
     private readonly record struct TimelineEntry(double Start, double End, string Label, string Tooltip, TimelineKind Kind, DateTime Jump, Vector4 Color);
@@ -101,46 +101,46 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
 
     private static readonly M3Tab[] _tabs =
     [
-        new("模块", FontAwesomeIcon.Cubes, Tooltip: "当前模块的状态、场地、组件及本场战斗的错误"),
-        new("小队", FontAwesomeIcon.Users, Tooltip: "各队员的位置、HP、目标、读条、状态和模块提示"),
-        new("敌人", FontAwesomeIcon.Dragon, Tooltip: "模块跟踪的对象，按对象 ID 分组"),
-        new("对象", FontAwesomeIcon.List, Tooltip: "此刻场景中的所有对象"),
-        new("事件", FontAwesomeIcon.Stream, Tooltip: "原始操作、服务器数据包、读条、状态、连线、图标、地图效果和副本控制器更新"),
-        new("自动移动", FontAwesomeIcon.Robot, Tooltip: "当前视角玩家的自动移动提示"),
-        new("计划", FontAwesomeIcon.CalendarAlt, Tooltip: "选择并执行冷却计划"),
-        new("分析", FontAwesomeIcon.ChartBar, Tooltip: "分析本日志中的技能、状态、图标、连线、场地边界等")
+        new("Module", FontAwesomeIcon.Cubes, Tooltip: "The active module: state, arena, components and this pull's errors"),
+        new("Party", FontAwesomeIcon.Users, Tooltip: "Party members: position, HP, target, cast, statuses and the module's hints for each"),
+        new("Enemies", FontAwesomeIcon.Dragon, Tooltip: "The actors the module tracks, grouped by object ID"),
+        new("Actors", FontAwesomeIcon.List, Tooltip: "Every actor in the world at this moment"),
+        new("Events", FontAwesomeIcon.Stream, Tooltip: "Raw operations, server packets, casts, statuses, tethers, icons, map effects and director updates"),
+        new("Automovement", FontAwesomeIcon.Robot, Tooltip: "Automovement hints for the point-of-view player"),
+        new("Plans", FontAwesomeIcon.CalendarAlt, Tooltip: "Cooldown plan selection and execution"),
+        new("Analysis", FontAwesomeIcon.ChartBar, Tooltip: "Analysis of this log: abilities, statuses, icons, tethers, arena bounds and more")
     ];
 
     private static readonly float[] _speeds = [0.1f, 0.25f, 0.5f, 1f, 2f, 5f, 10f];
 
     private static readonly M3Segment[] _speedSegments =
     [
-        new("0.1x", Tooltip: "以 0.1 倍速播放"),
-        new("0.25x", Tooltip: "以 0.25 倍速播放"),
-        new("0.5x", Tooltip: "以 0.5 倍速播放"),
-        new("1x", Tooltip: "以正常速度播放"),
-        new("2x", Tooltip: "以 2 倍速播放"),
-        new("5x", Tooltip: "以 5 倍速播放"),
-        new("10x", Tooltip: "以 10 倍速播放")
+        new("0.1x", Tooltip: "Play at a tenth of real time"),
+        new("0.25x", Tooltip: "Play at a quarter of real time"),
+        new("0.5x", Tooltip: "Play at half speed"),
+        new("1x", Tooltip: "Play in real time"),
+        new("2x", Tooltip: "Play at double speed"),
+        new("5x", Tooltip: "Play at five times real time"),
+        new("10x", Tooltip: "Play at ten times real time")
     ];
 
     private static readonly M3WindowAction[] _windowActions =
     [
-        new("##replay_split", FontAwesomeIcon.Cut, "以当前播放位置为界，将日志拆分为前后两份"),
-        new("##replay_split_pull", FontAwesomeIcon.FileExport, "将当前播放位置所在的单场战斗另存为独立日志"),
-        new("##replay_folder", FontAwesomeIcon.FolderOpen, "打开此日志所在的文件夹"),
-        new("##replay_settings", FontAwesomeIcon.Cog, "打开设置")
+        new("##replay_split", FontAwesomeIcon.Cut, "Split the log at the playhead into a Before and an After log"),
+        new("##replay_split_pull", FontAwesomeIcon.FileExport, "Save the pull under the playhead as its own log"),
+        new("##replay_folder", FontAwesomeIcon.FolderOpen, "Open the folder this log is in"),
+        new("##replay_settings", FontAwesomeIcon.Cog, "Open the settings")
     ];
 
-    private const string ShortcutHelp = "空格：播放或暂停\n左 / 右方向键：上一帧或下一帧\nShift + 左 / 右：后退或前进 1 秒\nCtrl + 左 / 右：后退或前进 5 秒\nHome / End：本场战斗开始或结束\nPage Up / Page Down：上一次或下一次状态变化\nF：缩放时间轴以显示本场战斗\n长按后退键时，松开后才会跳转。\n\n时间轴：点击或拖动定位，滚轮缩放，按住 Shift 滚动或按住右键拖动平移，双击显示整份日志。按住 Ctrl 点击时间条跳至起点，点击标记跳至相应位置。向后拖动时，松开鼠标后生效。\n场地：按住 Ctrl 点击复制鼠标所在位置的世界坐标。";
+    private const string ShortcutHelp = "Space: play or pause\nLeft / Right: previous or next frame\nShift+Left / Shift+Right: one second\nCtrl+Left / Ctrl+Right: five seconds\nHome / End: start or end of the pull\nPage Up / Page Down: previous or next state change\nF: fit the timeline to the pull\nHolding a key that goes back waits until it is released before moving.\n\nTimeline: click or drag to seek, scroll to zoom, Shift+scroll or right-drag to pan, double-click to show the whole log. Ctrl+click a bar to jump to its start; click a marker to jump to it. Dragging back takes effect when the mouse is released.\nArena: Ctrl+click copies the world position under the cursor.";
 
     private static readonly M3Tab[] _workspaceTabs =
     [
-        new("场地", FontAwesomeIcon.Map),
-        new("检查器", FontAwesomeIcon.List)
+        new("Arena", FontAwesomeIcon.Map),
+        new("Inspector", FontAwesomeIcon.List)
     ];
 
-    private static readonly string[] _replayActionLabels = ["在当前位置拆分日志", "保存本场战斗", "打开日志文件夹", "打开设置"];
+    private static readonly string[] _replayActionLabels = ["Split log at playhead", "Save current pull", "Open log folder", "Open settings"];
     private static readonly WindowSizeConstraints _constraints = new() { MinimumSize = new(640f, 540f), MaximumSize = new(10000f, 10000f) };
     private static readonly ReplayManagementConfig _config = Service.Config.Get<ReplayManagementConfig>();
 
@@ -167,6 +167,8 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
     private readonly PartyRolesConfig _roles = Service.Config.Get<PartyRolesConfig>();
     private bool _showMovementHints = true;
     private bool _showForcedMovement = true;
+    private ReplayRadarWindow? _radarWindow;
+    private bool RadarDetached => _radarWindow?.IsOpen == true;
     private readonly EventList _events;
     private readonly Analysis.AnalysisManager _analysis;
     private int _tab;
@@ -229,7 +231,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         }
     }
 
-    public ReplayDetailsWindow(Replay data, PlanDatabase plans, DateTime? initialTime) : base($"回放查看器###replay_{data.Path}", "BMR - Replay Viewer", new(1500f, 1000f), _constraints)
+    public ReplayDetailsWindow(Replay data, PlanDatabase plans, DateTime? initialTime) : base($"Replay viewer###replay_{data.Path}", "BMR - Replay Viewer", new(1500f, 1000f), _constraints)
     {
         _player = new(data);
         _plans = plans;
@@ -264,6 +266,8 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
         }
         _smWindows.Clear();
+        _radarWindow?.Dispose();
+        _radarWindow = null;
         _cancel.Cancel();
         _cancel.Dispose();
         _pass.Dispose();
@@ -280,6 +284,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
     {
         _playing = false;
         SaveViewerSplit();
+        _radarWindow?.IsOpen = false;
         base.OnClose();
     }
 
@@ -292,11 +297,11 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         get
         {
             var t = PlayheadTime;
-            var pending = _deferredSeek != null ? " - 松开后跳转" : "";
+            var pending = _deferredSeek != null ? " - moves there on release" : "";
             var enc = EncounterAt(t);
             if (enc == null)
             {
-                return ($"日志进度 {FormatSpan(t - _first)} - 非战斗中 - 游戏版本 {_player.Replay.GameVersion}{pending}", null);
+                return ($"{FormatSpan(t - _first)} into the log - no pull - game {_player.Replay.GameVersion}{pending}", null);
             }
 
             var errors = 0;
@@ -309,7 +314,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
 
             var state = _deferredSeek == null ? _mgr.ActiveModule?.StateMachine.ActiveState : null;
-            var text = $"{ModuleName(enc.OID)} - 第 {_player.Replay.Encounters.IndexOf(enc) + 1} 场 - {FormatSpan(t - enc.Time.Start)}{(state != null ? $" - {state.ID:X} '{state.Name}'" : "")}{(errors > 0 ? $" - {errors} 个错误" : "")}{pending}";
+            var text = $"{ModuleName(enc.OID)} - pull {_player.Replay.Encounters.IndexOf(enc) + 1} - {FormatSpan(t - enc.Time.Start)}{(state != null ? $" - {state.ID:X} '{state.Name}'" : "")}{(errors > 0 ? $" - {errors} error{(errors == 1 ? "" : "s")}" : "")}{pending}";
             return (text, errors > 0 ? M3.Scheme.Error : null);
         }
     }
@@ -527,7 +532,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var time = $"{FormatSpan(PlayheadTime - _first)} / {FormatSpan(_last - _first)}";
         if (_mgr.WorldState.Client.CountdownRemaining is { } countdown)
         {
-            time += $"  ·  倒计时 {countdown:f1}";
+            time += $"  ·  Countdown {countdown:f1}";
         }
 
         M3Text.Draw(time, M3TextStyle.Muted, wrap: true);
@@ -535,47 +540,47 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var flow = new M3Flow(M3.Space1);
         var size = M3Widgets.IconButtonSize;
         flow.Next(size);
-        if (M3Widgets.IconButton("##rw5", FontAwesomeIcon.StepBackward, "后退 5 秒（Ctrl + 左）"))
+        if (M3Widgets.IconButton("##rw5", FontAwesomeIcon.StepBackward, "Back five seconds (Ctrl+Left)"))
         {
             Rewind(5);
         }
         flow.Next(size);
-        if (M3Widgets.IconButton("##rw1", FontAwesomeIcon.Backward, "后退 1 秒（Shift + 左）"))
+        if (M3Widgets.IconButton("##rw1", FontAwesomeIcon.Backward, "Back one second (Shift+Left)"))
         {
             Rewind(1);
         }
         flow.Next(size);
-        if (M3Widgets.IconButton("##prevframe", FontAwesomeIcon.ChevronLeft, "上一帧（左）"))
+        if (M3Widgets.IconButton("##prevframe", FontAwesomeIcon.ChevronLeft, "Previous frame (Left)"))
         {
             RewindPrevFrame();
         }
-        if (ReplayManager.ActionButton(ref flow, "##play", _playing ? "暂停" : "播放", M3ButtonStyle.Filled,
+        if (ReplayManager.ActionButton(ref flow, "##play", _playing ? "Pause" : "Play", M3ButtonStyle.Filled,
                 _playing ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play))
         {
             TogglePlay();
         }
         flow.Next(size);
-        if (M3Widgets.IconButton("##nextframe", FontAwesomeIcon.ChevronRight, "下一帧（右）"))
+        if (M3Widgets.IconButton("##nextframe", FontAwesomeIcon.ChevronRight, "Next frame (Right)"))
         {
             AdvanceNextFrame();
         }
         flow.Next(size);
-        if (M3Widgets.IconButton("##ff1", FontAwesomeIcon.Forward, "前进 1 秒（Shift + 右）"))
+        if (M3Widgets.IconButton("##ff1", FontAwesomeIcon.Forward, "Forward one second (Shift+Right)"))
         {
             Forward(1);
         }
         flow.Next(size);
-        if (M3Widgets.IconButton("##ff5", FontAwesomeIcon.StepForward, "前进 5 秒（Ctrl + 右）"))
+        if (M3Widgets.IconButton("##ff5", FontAwesomeIcon.StepForward, "Forward five seconds (Ctrl+Right)"))
         {
             Forward(5);
         }
 
         var speedWidth = MathF.Min(150f * M3.Scale, MathF.Max(1f, ImGui.GetContentRegionAvail().X - M3Card.RightInset));
         flow.Next(speedWidth);
-        M3Widgets.Combo("##speed", ref _speedIndex, _speedSegments.Length, static i => $"速度：{_speedSegments[i].Label}",
-            speedWidth, tooltip: "播放速度", itemTooltip: static i => _speedSegments[i].Tooltip);
+        M3Widgets.Combo("##speed", ref _speedIndex, _speedSegments.Length, static i => $"Speed: {_speedSegments[i].Label}",
+            speedWidth, tooltip: "Playback speed", itemTooltip: static i => _speedSegments[i].Tooltip);
 
-        if (ReplayManager.ActionButton(ref flow, "##shortcuts", "快捷键", M3ButtonStyle.Text, FontAwesomeIcon.Keyboard))
+        if (ReplayManager.ActionButton(ref flow, "##shortcuts", "Shortcuts", M3ButtonStyle.Text, FontAwesomeIcon.Keyboard))
         {
             M3Menu.Open("##shortcuts_menu");
         }
@@ -589,7 +594,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
         }
 
-        if (ReplayManager.ActionButton(ref flow, "##lanes", "时间轴选项", M3ButtonStyle.Text, FontAwesomeIcon.LayerGroup))
+        if (ReplayManager.ActionButton(ref flow, "##lanes", "Timeline options", M3ButtonStyle.Text, FontAwesomeIcon.LayerGroup))
         {
             M3Menu.Open("##lanes_menu");
         }
@@ -598,23 +603,23 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         {
             if (menu.IsOpen)
             {
-                if (M3Menu.Item("##fit_pull", "缩放到本场战斗", FontAwesomeIcon.Search))
+                if (M3Menu.Item("##fit_pull", "Fit timeline to pull", FontAwesomeIcon.Search))
                 {
                     FitToPull();
                 }
 
-                if (M3Menu.Item("##previous_state", "上一次状态变化", FontAwesomeIcon.ChevronLeft))
+                if (M3Menu.Item("##previous_state", "Previous state change", FontAwesomeIcon.ChevronLeft))
                 {
                     JumpState(-1, DeferUntil.None);
                 }
 
-                if (M3Menu.Item("##next_state", "下一次状态变化", FontAwesomeIcon.ChevronRight))
+                if (M3Menu.Item("##next_state", "Next state change", FontAwesomeIcon.ChevronRight))
                 {
                     JumpState(1, DeferUntil.None);
                 }
 
                 M3Menu.Divider();
-                M3Menu.Heading("时间轴行");
+                M3Menu.Heading("Timeline rows");
                 var lanes = (TimelineLanes)_config.ViewerLanes;
                 foreach (var (lane, label, icon) in _laneOptions)
                 {
@@ -630,7 +635,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var hiddenActions = _windowActions.Length - ShownActions;
         if (hiddenActions > 0)
         {
-            if (ReplayManager.ActionButton(ref flow, "##replay_actions", "回放操作", M3ButtonStyle.Text, FontAwesomeIcon.EllipsisH))
+            if (ReplayManager.ActionButton(ref flow, "##replay_actions", "Replay actions", M3ButtonStyle.Text, FontAwesomeIcon.EllipsisH))
             {
                 M3Menu.Open("##replay_actions_menu");
             }
@@ -674,52 +679,52 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var lanes = (TimelineLanes)_config.ViewerLanes;
         if (lanes.HasFlag(TimelineLanes.Pulls))
         {
-            _timeline.Lane("战斗场次", FontAwesomeIcon.Flag, tooltip: "首领模块的每场战斗，绿色表示已击败首领");
+            _timeline.Lane("Pulls", FontAwesomeIcon.Flag, tooltip: "Each pull of a boss module; green ones ended with the boss dead");
             AddTimelineRange(_tlPulls);
         }
         if (lanes.HasFlag(TimelineLanes.States))
         {
-            _timeline.Lane("状态", FontAwesomeIcon.ProjectDiagram, tooltip: "录制的状态机状态。琥珀色表示延迟超过 1 秒，蓝色表示提前超过 1 秒");
+            _timeline.Lane("States", FontAwesomeIcon.ProjectDiagram, tooltip: "State machine states as recorded; amber ran more than a second late, blue more than a second early");
             AddTimelineRange(_tlStates);
         }
         if (lanes.HasFlag(TimelineLanes.BossCasts))
         {
-            _timeline.Lane("首领读条", FontAwesomeIcon.Bolt, stack: true, tooltip: _tlBossCastsTooltip);
+            _timeline.Lane("Boss casts", FontAwesomeIcon.Bolt, stack: true, tooltip: _tlBossCastsTooltip);
             AddTimelineRange(_tlBossCasts);
         }
         if (lanes.HasFlag(TimelineLanes.OtherCasts))
         {
-            _timeline.Lane("其他读条", FontAwesomeIcon.Magic, stack: true, tooltip: _tlOtherCastsTooltip);
+            _timeline.Lane("Other casts", FontAwesomeIcon.Magic, stack: true, tooltip: _tlOtherCastsTooltip);
             AddTimelineRange(_tlOtherCasts);
         }
         if (lanes.HasFlag(TimelineLanes.Problems))
         {
-            _timeline.Lane("问题", FontAwesomeIcon.ExclamationTriangle, s.Error, tooltip: "组件错误和玩家死亡");
+            _timeline.Lane("Problems", FontAwesomeIcon.ExclamationTriangle, s.Error, tooltip: "Component errors and player deaths");
             AddTimelineRange(_tlProblems);
         }
         if (lanes.HasFlag(TimelineLanes.Components) && _tlComponents.Count > 0)
         {
-            _timeline.Lane("组件", FontAwesomeIcon.PuzzlePiece, stack: true, tooltip: _tlComponentsTooltip);
+            _timeline.Lane("Components", FontAwesomeIcon.PuzzlePiece, stack: true, tooltip: _tlComponentsTooltip);
             AddTimelineRange(_tlComponents);
         }
         if (lanes.HasFlag(TimelineLanes.Tethers) && _tlTethers.Count > 0)
         {
-            _timeline.Lane("连线", FontAwesomeIcon.Link, stack: true, tooltip: _tlTethersTooltip);
+            _timeline.Lane("Tethers", FontAwesomeIcon.Link, stack: true, tooltip: _tlTethersTooltip);
             AddTimelineRange(_tlTethers);
         }
         if (lanes.HasFlag(TimelineLanes.Icons) && _tlIcons.Count > 0)
         {
-            _timeline.Lane("图标", FontAwesomeIcon.Star, tooltip: "头顶标记");
+            _timeline.Lane("Icons", FontAwesomeIcon.Star, tooltip: "Head markers");
             AddTimelineRange(_tlIcons);
         }
         if (lanes.HasFlag(TimelineLanes.Environment) && _tlEnvironment.Count > 0)
         {
-            _timeline.Lane("环境", FontAwesomeIcon.Map, tooltip: "地图效果（刻度）和副本控制器更新（菱形）");
+            _timeline.Lane("Environment", FontAwesomeIcon.Map, tooltip: "Map effects (ticks) and director updates (diamonds)");
             AddTimelineRange(_tlEnvironment);
         }
         if (lanes.HasFlag(TimelineLanes.Markers) && _tlMarkers.Count > 0)
         {
-            _timeline.Lane("标记", FontAwesomeIcon.MapPin, tooltip: "录制期间添加的标记");
+            _timeline.Lane("Markers", FontAwesomeIcon.MapPin, tooltip: "Markers added while recording");
             AddTimelineRange(_tlMarkers);
         }
 
@@ -815,13 +820,23 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         if (module == null || module.Raid[_povSlot] == null)
         {
             ImGui.Dummy(new(0f, M3.Space3));
-            M3Widgets.EmptyState("##replay_noarena", module == null ? "此处没有启用的首领模块" : "当前视角玩家不在场景中",
-                module == null ? "在时间轴上选择一场战斗，或播放日志直到模块启动。" : "通过视角按钮选择其他玩家。", FontAwesomeIcon.Map);
+            M3Widgets.EmptyState("##replay_noarena", module == null ? "No boss module is active here" : "The point-of-view player is not in the world",
+                module == null ? "Pick a pull on the timeline, or play the log until a module starts." : "Pick another player with the POV chip.", FontAwesomeIcon.Map);
             return;
         }
 
         var azimuth = _azimuthOverride ? _azimuth.Degrees() : _mgr.WorldState.Client.CameraAzimuth;
         module.Draw(azimuth, _povSlot, true, false);
+
+        if (RadarDetached)
+        {
+            ImGui.Dummy(new(0f, M3.Space3));
+            if (M3Widgets.EmptyState("##replay_radar_detached", "The radar is in its own window", "It follows your radar settings, like the radar in a duty.", FontAwesomeIcon.ExternalLinkAlt, "Bring radar back"))
+            {
+                _radarWindow!.IsOpen = false;
+            }
+            return;
+        }
 
         var avail = ImGui.GetContentRegionAvail();
         var readoutHeight = ImGui.GetTextLineHeightWithSpacing() + pad;
@@ -857,7 +872,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var pov = _mgr.WorldState.Party[_povSlot];
         var width = MathF.Max(1f, ImGui.GetContentRegionAvail().X - M3.Space2);
         var flow = new M3Flow(M3.Space1, width);
-        var povLabel = $"视角：{(pov != null ? $"{pov.Class} {pov.Name}" : $"位置 {_povSlot}")}";
+        var povLabel = $"POV: {(pov != null ? $"{pov.Class} {pov.Name}" : $"slot {_povSlot}")}";
         var labelWidth = MathF.Max(1f, width - M3Widgets.ChipWidth("", FontAwesomeIcon.Eye, FontAwesomeIcon.CaretDown));
         var trimmed = M3Navigation.Truncate(povLabel, labelWidth);
         flow.Next(M3Widgets.ChipWidth(trimmed, FontAwesomeIcon.Eye, FontAwesomeIcon.CaretDown));
@@ -880,28 +895,45 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
         }
 
-        flow.Next(M3Widgets.ChipWidth("移动提示", FontAwesomeIcon.Route));
-        if (M3Widgets.Chip("##movehints", "移动提示", _showMovementHints, FontAwesomeIcon.Route, "绘制模块为当前视角玩家提供的移动提示"))
+        flow.Next(M3Widgets.ChipWidth("Movement hints", FontAwesomeIcon.Route));
+        if (M3Widgets.Chip("##movehints", "Movement hints", _showMovementHints, FontAwesomeIcon.Route, "Draw the module's movement hints for the point-of-view player"))
         {
             _showMovementHints = !_showMovementHints;
         }
 
-        flow.Next(M3Widgets.ChipWidth("强制移动", FontAwesomeIcon.LongArrowAltRight));
-        if (M3Widgets.Chip("##forcedmove", "强制移动", _showForcedMovement, FontAwesomeIcon.LongArrowAltRight, "绘制 AI 提示要求当前视角玩家移动到的位置"))
+        flow.Next(M3Widgets.ChipWidth("Forced movement", FontAwesomeIcon.LongArrowAltRight));
+        if (M3Widgets.Chip("##forcedmove", "Forced movement", _showForcedMovement, FontAwesomeIcon.LongArrowAltRight, "Draw where the AI hints force the point-of-view player to move"))
         {
             _showForcedMovement = !_showForcedMovement;
         }
 
-        flow.Next(M3Widgets.ChipWidth("固定镜头", FontAwesomeIcon.Compass));
-        if (M3Widgets.Chip("##camlock", "固定镜头", _azimuthOverride, FontAwesomeIcon.Compass, "关闭后跟随录制时的镜头方向"))
+        flow.Next(M3Widgets.ChipWidth("Pop out radar", FontAwesomeIcon.ExternalLinkAlt));
+        if (M3Widgets.Chip("##popout", "Pop out radar", RadarDetached, FontAwesomeIcon.ExternalLinkAlt, "Show the radar in its own window, using your radar settings like in a duty"))
+        {
+            ToggleRadarWindow();
+        }
+
+        flow.Next(M3Widgets.ChipWidth("Fixed camera", FontAwesomeIcon.Compass));
+        if (M3Widgets.Chip("##camlock", "Fixed camera", _azimuthOverride, FontAwesomeIcon.Compass, "Turn off to follow the recorded camera direction"))
         {
             _azimuthOverride = !_azimuthOverride;
         }
 
         if (_azimuthOverride)
         {
-            M3Widgets.RowDragFloat("镜头方向", ref _azimuth, -180f, 180f, "%.0f°", step: 1f);
+            M3Widgets.RowDragFloat("Camera direction", ref _azimuth, -180f, 180f, "%.0f°", step: 1f);
         }
+    }
+
+    private void ToggleRadarWindow()
+    {
+        if (RadarDetached)
+        {
+            _radarWindow!.IsOpen = false;
+            return;
+        }
+        _radarWindow ??= new(_player.Replay.Path, () => _mgr.ActiveModule, () => _zmm.ActiveModule, () => _povSlot, ApplyComponentVisibility);
+        _radarWindow.OpenAndBringToFront();
     }
 
     private void DrawMovementOverlays(BossModule module, Actor pc)
@@ -934,19 +966,19 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             if (pov != null)
             {
                 var offset = pov.Position - module.Center;
-                M3Text.Draw($"视角位置 {pov.Position} - 偏移 {offset}  R={offset.Length():f2}  {Angle.FromDirection(offset)}", M3TextStyle.Muted);
+                M3Text.Draw($"POV {pov.Position} - offset {offset}  R={offset.Length():f2}  {Angle.FromDirection(offset)}", M3TextStyle.Muted);
             }
             return;
         }
 
         var world = module.Arena.ScreenPositionToWorldPosition(mouse);
         var fromCenter = world - module.Center;
-        M3Text.Draw($"光标 {world} - 偏移 {fromCenter}  R={fromCenter.Length():f2}  {Angle.FromDirection(fromCenter)} - 按住 Ctrl 点击复制", M3TextStyle.Muted);
+        M3Text.Draw($"Cursor {world} - offset {fromCenter}  R={fromCenter.Length():f2}  {Angle.FromDirection(fromCenter)} - Ctrl+click to copy", M3TextStyle.Muted);
         if (ImGui.GetIO().KeyCtrl && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
         {
             var text = $"new({world.X:f2}f, {world.Z:f2}f)";
             ImGui.SetClipboardText(text);
-            ShowNotice($"已复制 {text}");
+            ShowNotice($"Copied {text}");
         }
     }
 
@@ -1024,7 +1056,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
 
     private void DrawModuleTab()
     {
-        DrawViewSelector("##module_view", "模块视图", _moduleViews, ref _moduleView);
+        DrawViewSelector("##module_view", "Module view", _moduleViews, ref _moduleView);
 
         switch (_moduleView)
         {
@@ -1057,10 +1089,10 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var module = _mgr.ActiveModule;
         if (module == null)
         {
-            InfoRow("模块", $"已加载 {_mgr.LoadedModules.Count}，运行中 {activeModuleCount}，等待中 {_mgr.PendingModules.Count}");
-            InfoRow("区域模块", _zmm.ActiveModule?.GetType().Name ?? "无");
+            InfoRow("Modules", $"{_mgr.LoadedModules.Count} loaded, {activeModuleCount} active, {_mgr.PendingModules.Count} pending");
+            InfoRow("Zone module", _zmm.ActiveModule?.GetType().Name ?? "none");
             ImGui.Dummy(new(0f, M3.Space2));
-            M3Widgets.EmptyState("##replay_nomodule", "此处没有启用的首领模块", "在时间轴上选择一场战斗以查看对应模块。", FontAwesomeIcon.Cubes);
+            M3Widgets.EmptyState("##replay_nomodule", "No boss module is active here", "Pick a pull on the timeline to see its module.", FontAwesomeIcon.Cubes);
             return;
         }
 
@@ -1075,26 +1107,26 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                     ++faults;
                 }
             }
-            if (faults > 0 && M3Widgets.Banner("##module_faults", $"模块在本场战斗中抛出 {faults} 次异常", M3Severity.Error, FontAwesomeIcon.Bug, "查看"))
+            if (faults > 0 && M3Widgets.Banner("##module_faults", $"The module threw {faults} exception{(faults == 1 ? "" : "s")} during this pull", M3Severity.Error, FontAwesomeIcon.Bug, "Show"))
             {
                 _moduleView = 2;
             }
         }
 
-        M3Widgets.SectionLabel("模块");
-        InfoRow("类型", module.GetType().FullName ?? module.GetType().Name);
+        M3Widgets.SectionLabel("Module");
+        InfoRow("Type", module.GetType().FullName ?? module.GetType().Name);
         var state = module.StateMachine.ActiveState;
-        InfoRow("状态", state != null ? $"{state.ID:X} '{state.Name}'{(state.Comment.Length > 0 ? $" ({state.Comment})" : "")}" : "未启用");
-        InfoRow("阶段", $"{module.StateMachine.ActivePhaseIndex}");
-        InfoRow("开战时长", $"{module.StateMachine.TimeSinceActivation:f3}s");
-        InfoRow("场地", $"{module.Bounds.GetType().Name}  R={module.Bounds.Radius:f2}  中心 {module.Center}");
-        InfoRow("绘制耗时", $"{_lastDrawMs:f3} ms");
-        InfoRow("模块", $"已加载 {_mgr.LoadedModules.Count}，运行中 {activeModuleCount}，等待中 {_mgr.PendingModules.Count}");
-        InfoRow("区域模块", _zmm.ActiveModule?.GetType().Name ?? "无");
-        InfoRow("组件", $"{module.Components.Count}");
+        InfoRow("State", state != null ? $"{state.ID:X} '{state.Name}'{(state.Comment.Length > 0 ? $" ({state.Comment})" : "")}" : "inactive");
+        InfoRow("Phase", $"{module.StateMachine.ActivePhaseIndex}");
+        InfoRow("Since pull", $"{module.StateMachine.TimeSinceActivation:f3}s");
+        InfoRow("Arena", $"{module.Bounds.GetType().Name}  R={module.Bounds.Radius:f2}  center {module.Center}");
+        InfoRow("Draw time", $"{_lastDrawMs:f3} ms");
+        InfoRow("Modules", $"{_mgr.LoadedModules.Count} loaded, {activeModuleCount} active, {_mgr.PendingModules.Count} pending");
+        InfoRow("Zone module", _zmm.ActiveModule?.GetType().Name ?? "none");
+        InfoRow("Components", $"{module.Components.Count}");
 
         ImGui.Dummy(new(0f, M3.Space1));
-        if (M3Widgets.Button("##sm", "状态机", M3ButtonStyle.Tonal, FontAwesomeIcon.ProjectDiagram, tooltip: "打开模块状态机并显示预计时间"))
+        if (M3Widgets.Button("##sm", "State machine", M3ButtonStyle.Tonal, FontAwesomeIcon.ProjectDiagram, tooltip: "Open the module's state machine with its expected timings"))
         {
             _smWindows.Add(new StateMachineWindow(module));
         }
@@ -1102,22 +1134,22 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         if (enc != null)
         {
             ImGui.SameLine(0f, M3.Space2);
-            if (M3Widgets.Button("##enctimeline", "战斗时间轴", M3ButtonStyle.Tonal, FontAwesomeIcon.Stream, tooltip: "分列显示本场战斗的读条、状态和小队技能"))
+            if (M3Widgets.Button("##enctimeline", "Encounter timeline", M3ButtonStyle.Tonal, FontAwesomeIcon.Stream, tooltip: "Open this pull's casts, states and party actions as columns"))
             {
                 _ = new ReplayTimelineWindow(_player.Replay, enc, new(), _plans, this);
             }
 
-            M3Widgets.SectionLabel($"本场战斗中的错误（{enc.Errors.Count}）", enc.Errors.Count > 0 ? M3.Scheme.Error : null);
+            M3Widgets.SectionLabel($"Errors in this pull ({enc.Errors.Count})", enc.Errors.Count > 0 ? M3.Scheme.Error : null);
             if (enc.Errors.Count == 0)
             {
-                M3Text.Draw("本场战斗中没有组件报告错误。", M3TextStyle.Muted);
+                M3Text.Draw("No component reported an error during this pull.", M3TextStyle.Muted);
             }
             for (var i = 0; i < enc.Errors.Count; ++i)
             {
                 var error = enc.Errors[i];
                 var past = error.Timestamp <= _curTime;
                 using var node = M3Tree.Node($"##err{i}", $"{FormatSpan(error.Timestamp - enc.Time.Start)}  {error.CompType?.Name ?? "module"}: {error.Message}", leaf: true,
-                    icon: FontAwesomeIcon.ExclamationCircle, color: past ? M3.Scheme.Error : M3.Alpha(M3.Scheme.Error, 0.55f), tooltip: "点击跳转到此处");
+                    icon: FontAwesomeIcon.ExclamationCircle, color: past ? M3.Scheme.Error : M3.Alpha(M3.Scheme.Error, 0.55f), tooltip: "Click to jump here");
                 if (node.Clicked)
                 {
                     Seek(error.Timestamp);
@@ -1131,12 +1163,12 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var module = _mgr.ActiveModule;
         if (module == null)
         {
-            M3Widgets.EmptyState("##replay_nocomps", "此处没有启用的首领模块", "模块运行时会显示组件。", FontAwesomeIcon.PuzzlePiece);
+            M3Widgets.EmptyState("##replay_nocomps", "No boss module is active here", "Components appear while a module is running.", FontAwesomeIcon.PuzzlePiece);
             return;
         }
 
         var hiddenCount = _hiddenComponents.Count + (_soloComponent != null ? 1 : 0);
-        if (hiddenCount > 0 && M3Widgets.Banner("##comp_hidden", _soloComponent != null ? $"场地上仅绘制 {ShortTypeName(_soloComponent)}" : $"已在场地上隐藏 {_hiddenComponents.Count} 类组件", M3Severity.Info, FontAwesomeIcon.EyeSlash, "全部显示"))
+        if (hiddenCount > 0 && M3Widgets.Banner("##comp_hidden", _soloComponent != null ? $"The arena only draws {ShortTypeName(_soloComponent)}" : $"{_hiddenComponents.Count} component type{(_hiddenComponents.Count == 1 ? " is" : "s are")} hidden in the arena", M3Severity.Info, FontAwesomeIcon.EyeSlash, "Show all"))
         {
             _hiddenComponents.Clear();
             _soloComponent = null;
@@ -1144,9 +1176,9 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
 
         var pov = module.Raid[_povSlot];
         var now = _mgr.WorldState.CurrentTime;
-        M3Text.Draw("点击组件查看其字段；右键可在场地上隐藏该组件或仅绘制它。", M3TextStyle.Muted, true);
+        M3Text.Draw("Click a component to inspect its fields; right-click to hide it in the arena or draw it alone.", M3TextStyle.Muted, true);
 
-        using (var node = M3Tree.Node("##comp_module", $"{module.GetType().Name}（模块本身）", _selectedComponent == ModuleKey, leaf: true, icon: FontAwesomeIcon.Cubes, tooltip: module.GetType().FullName))
+        using (var node = M3Tree.Node("##comp_module", $"{module.GetType().Name} (the module itself)", _selectedComponent == ModuleKey, leaf: true, icon: FontAwesomeIcon.Cubes, tooltip: module.GetType().FullName))
         {
             if (node.Clicked)
             {
@@ -1162,9 +1194,9 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             var hidden = IsComponentHidden(full);
             _summary.Clear();
             var active = pov != null ? ComponentInspector.Summarize(comp, _povSlot, pov, now, _summary) : -1;
-            var trailing = active >= 0 ? $"{active} 个运行中" : null;
+            var trailing = active >= 0 ? $"{active} active" : null;
             using var node = M3Tree.Node($"##comp{ci}", comp.GetType().Name, _selectedComponent == full, leaf: _summary.Count == 0, icon: hidden ? FontAwesomeIcon.EyeSlash : FontAwesomeIcon.PuzzlePiece,
-                color: hidden ? M3.Alpha(M3.Scheme.OnSurfaceVariant, 0.6f) : null, defaultOpen: true, tooltip: $"{full}{(hidden ? "\n已在场地上隐藏" : "")}", trailing: trailing);
+                color: hidden ? M3.Alpha(M3.Scheme.OnSurfaceVariant, 0.6f) : null, defaultOpen: true, tooltip: $"{full}{(hidden ? "\nHidden in the arena" : "")}", trailing: trailing);
             if (node.Clicked)
             {
                 _selectedComponent = full;
@@ -1188,7 +1220,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             if (menu.IsOpen && _menuComponent != null)
             {
                 var hidden = _hiddenComponents.Contains(_menuComponent);
-                if (M3Menu.Item("##comp_hide", hidden ? "在场地上显示" : "在场地上隐藏", hidden ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash))
+                if (M3Menu.Item("##comp_hide", hidden ? "Show in the arena" : "Hide in the arena", hidden ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash))
                 {
                     if (!_hiddenComponents.Remove(_menuComponent))
                     {
@@ -1196,11 +1228,11 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                     }
                 }
                 var solo = _soloComponent == _menuComponent;
-                if (M3Menu.Item("##comp_solo", solo ? "绘制所有组件" : "仅绘制此组件", FontAwesomeIcon.Highlighter))
+                if (M3Menu.Item("##comp_solo", solo ? "Draw every component" : "Draw only this", FontAwesomeIcon.Highlighter))
                 {
                     _soloComponent = solo ? null : _menuComponent;
                 }
-                if (M3Menu.Item("##comp_inspect", "检查字段", FontAwesomeIcon.Search))
+                if (M3Menu.Item("##comp_inspect", "Inspect fields", FontAwesomeIcon.Search))
                 {
                     _selectedComponent = _menuComponent;
                 }
@@ -1229,13 +1261,13 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
         }
 
-        M3Widgets.SectionLabel($"{(_selectedComponent == ModuleKey ? module.GetType().Name : ShortTypeName(_selectedComponent))} 的字段");
+        M3Widgets.SectionLabel($"Fields of {(_selectedComponent == ModuleKey ? module.GetType().Name : ShortTypeName(_selectedComponent))}");
         if (target == null)
         {
-            M3Text.Draw("当前播放位置未启用该组件。", M3TextStyle.Muted);
+            M3Text.Draw("This component is not active at the playhead.", M3TextStyle.Muted);
             return;
         }
-        M3Text.Draw("时间相对于当前播放位置。展开行可查看列表和对象的内容。", M3TextStyle.Muted, true);
+        M3Text.Draw("Times are relative to the playhead. Expand a row to see inside lists and objects.", M3TextStyle.Muted, true);
         ComponentInspector.DrawFields($"##fields_{_selectedComponent}", target, now);
     }
 
@@ -1245,12 +1277,12 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         {
             var scale = M3.Scale;
             M3Widgets.LinearProgress(new(MathF.Min(360f * scale, ImGui.GetContentRegionAvail().X), 4f * scale), _pass.Progress);
-            M3Text.Draw($"正在后台对整份日志运行模块… {_pass.Progress:P0}", M3TextStyle.Muted);
+            M3Text.Draw($"Running the modules over the whole log in the background... {_pass.Progress:P0}", M3TextStyle.Muted);
             return;
         }
         if (!_pass.Task.IsCompletedSuccessfully)
         {
-            M3Text.Draw($"后台运行失败：{_pass.Task.Exception?.InnerException?.Message ?? "已取消"}", M3TextStyle.Muted);
+            M3Text.Draw($"The background run failed: {_pass.Task.Exception?.InnerException?.Message ?? "cancelled"}", M3TextStyle.Muted);
             return;
         }
 
@@ -1259,7 +1291,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var from = enc?.Time.Start.AddSeconds(-5) ?? _first;
         var to = enc?.Time.End.AddSeconds(5) ?? _last;
         var reference = enc?.Time.Start ?? _first;
-        M3Text.Draw(enc != null ? $"第 {_player.Replay.Encounters.IndexOf(enc) + 1} 场战斗，包含战斗前后各 5 秒，时间从开战时算起。" : "整份日志，时间从日志开始时算起。", M3TextStyle.Muted, true);
+        M3Text.Draw(enc != null ? $"Pull {_player.Replay.Encounters.IndexOf(enc) + 1}, from five seconds before to five seconds after; times are from the pull." : "The whole log; times are from the start of the log.", M3TextStyle.Muted, true);
 
         var faults = 0;
         foreach (var f in result.Faults)
@@ -1268,9 +1300,9 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             {
                 if (faults++ == 0)
                 {
-                    M3Widgets.SectionLabel("异常", M3.Scheme.Error);
+                    M3Widgets.SectionLabel("Exceptions", M3.Scheme.Error);
                 }
-                using var node = M3Tree.Node($"##fault{faults}", $"{FormatSpan(f.Time - reference)}  {f.Module}: {f.Message}", leaf: true, icon: FontAwesomeIcon.Bug, color: M3.Scheme.Error, tooltip: $"{f.Message}\n点击跳转到此处");
+                using var node = M3Tree.Node($"##fault{faults}", $"{FormatSpan(f.Time - reference)}  {f.Module}: {f.Message}", leaf: true, icon: FontAwesomeIcon.Bug, color: M3.Scheme.Error, tooltip: $"{f.Message}\nClick to jump here");
                 if (node.Clicked)
                 {
                     Seek(f.Time);
@@ -1278,7 +1310,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
         }
 
-        M3Widgets.SectionLabel("模块生命周期");
+        M3Widgets.SectionLabel("Module lifecycle");
         var any = false;
         for (var i = 0; i < result.Life.Count; ++i)
         {
@@ -1295,7 +1327,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                 ModulePass.LifeKind.Deactivated => FontAwesomeIcon.Stop,
                 _ => FontAwesomeIcon.Times
             };
-            using var node = M3Tree.Node($"##life{i}", $"{FormatSpan(e.Time - reference)}  {e.Module} {e.Kind.ToString().ToLowerInvariant()}{(e.Detail.Length > 0 ? $", {e.Detail}" : "")}", leaf: true, icon: icon, tooltip: "点击跳转到此处");
+            using var node = M3Tree.Node($"##life{i}", $"{FormatSpan(e.Time - reference)}  {e.Module} {e.Kind.ToString().ToLowerInvariant()}{(e.Detail.Length > 0 ? $", {e.Detail}" : "")}", leaf: true, icon: icon, tooltip: "Click to jump here");
             if (node.Clicked)
             {
                 Seek(e.Time);
@@ -1303,10 +1335,10 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         }
         if (!any)
         {
-            M3Text.Draw("此时间段内没有模块加载、启动、停止或卸载。", M3TextStyle.Muted);
+            M3Text.Draw("No module was loaded, started, stopped or unloaded in this range.", M3TextStyle.Muted);
         }
 
-        M3Widgets.SectionLabel("场地变化");
+        M3Widgets.SectionLabel("Arena changes");
         any = false;
         for (var i = 0; i < result.Arenas.Count; ++i)
         {
@@ -1316,7 +1348,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                 continue;
             }
             any = true;
-            using var node = M3Tree.Node($"##arena{i}", $"{FormatSpan(a.Time - reference)}  {a.Module}: {a.Text}", leaf: true, icon: FontAwesomeIcon.DrawPolygon, tooltip: "点击跳转到此处");
+            using var node = M3Tree.Node($"##arena{i}", $"{FormatSpan(a.Time - reference)}  {a.Module}: {a.Text}", leaf: true, icon: FontAwesomeIcon.DrawPolygon, tooltip: "Click to jump here");
             if (node.Clicked)
             {
                 Seek(a.Time);
@@ -1324,10 +1356,10 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         }
         if (!any)
         {
-            M3Text.Draw("此时间段内场地没有变化。", M3TextStyle.Muted);
+            M3Text.Draw("The arena did not change in this range.", M3TextStyle.Muted);
         }
 
-        M3Widgets.SectionLabel("组件");
+        M3Widgets.SectionLabel("Components");
         any = false;
         for (var i = 0; i < result.Components.Count; ++i)
         {
@@ -1339,7 +1371,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             any = true;
             var live = c.Start <= _curTime && c.End >= _curTime;
             using var node = M3Tree.Node($"##span{i}", $"{FormatSpan(c.Start - reference)} - {FormatSpan(c.End - reference)}  {c.Name}", leaf: true, icon: FontAwesomeIcon.PuzzlePiece,
-                color: live ? null : M3.Alpha(M3.Scheme.OnSurfaceVariant, 0.7f), trailing: $"{(c.End - c.Start).TotalSeconds:f1}s", tooltip: $"{c.Module} 中的 {c.FullName}\n点击跳转到添加此组件的时刻");
+                color: live ? null : M3.Alpha(M3.Scheme.OnSurfaceVariant, 0.7f), trailing: $"{(c.End - c.Start).TotalSeconds:f1}s", tooltip: $"{c.FullName} in {c.Module}\nClick to jump to when it was added");
             if (node.Clicked)
             {
                 Seek(c.Start);
@@ -1347,7 +1379,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         }
         if (!any)
         {
-            M3Text.Draw("此时间段内没有组件。", M3TextStyle.Muted);
+            M3Text.Draw("No component existed in this range.", M3TextStyle.Muted);
         }
     }
 
@@ -1356,13 +1388,13 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var enc = EncounterAt(_curTime) ?? (_mgr.ActiveModule is { } m ? EncounterFor(m) : null);
         if (enc == null)
         {
-            M3Widgets.EmptyState("##replay_noenumgaps", "请将播放位置移至战斗中", "将分析当前播放位置所在战斗的首领，找出缺失的枚举成员。", FontAwesomeIcon.Code);
+            M3Widgets.EmptyState("##replay_noenumgaps", "Move the playhead into a pull", "Enum gaps are worked out for the boss of the pull under the playhead.", FontAwesomeIcon.Code);
             return;
         }
 
         if (BossModuleRegistry.FindByOID(enc.OID) is not { } info)
         {
-            M3Text.Draw($"未为 {enc.OID:X} 注册模块。", M3TextStyle.Muted);
+            M3Text.Draw($"No module is registered for {enc.OID:X}.", M3TextStyle.Muted);
             return;
         }
 
@@ -1373,7 +1405,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             _enumGaps[enc.OID] = task = Task.Run(() => BuildEnumGaps(replay, oid), _cancel.Token);
         }
 
-        M3Text.Draw($"以下是 {info.ModuleType.Name} 在本日志所有该首领战斗中缺少的枚举成员，使用与“分析”相同的生成器生成。请将各段代码粘贴到对应枚举内。", M3TextStyle.Muted, true);
+        M3Text.Draw($"Members the enums of {info.ModuleType.Name} lack, from every pull of this boss in this log, written by the same generator as Analysis. Paste each block inside its enum.", M3TextStyle.Muted, true);
         if (!task.IsCompleted)
         {
             var scale = M3.Scale;
@@ -1382,18 +1414,18 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         }
         if (!task.IsCompletedSuccessfully)
         {
-            M3Text.Draw($"分析缺失枚举失败：{task.Exception?.InnerException?.Message}", M3TextStyle.Muted);
+            M3Text.Draw($"Working out the gaps failed: {task.Exception?.InnerException?.Message}", M3TextStyle.Muted);
             return;
         }
 
         var gaps = task.Result;
         if (gaps.Total == 0)
         {
-            M3Widgets.EmptyState("##enumgaps_none", "没有缺失项", "此日志中的所有对象、技能、状态、图标和连线均有对应的枚举成员。", FontAwesomeIcon.CheckCircle);
+            M3Widgets.EmptyState("##enumgaps_none", "Nothing is missing", "Every object, action, status, icon and tether seen in this log has an enum member.", FontAwesomeIcon.CheckCircle);
             return;
         }
 
-        M3Widgets.CopyButton("##enumgaps_all", gaps.AllText, $"复制全部 {gaps.Total} 项");
+        M3Widgets.CopyButton("##enumgaps_all", gaps.AllText, $"Copy all {gaps.Total}");
 
         foreach (var (name, lines, text) in gaps.Groups)
         {
@@ -1401,8 +1433,8 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             {
                 continue;
             }
-            M3Widgets.SectionLabel($"{name}（缺少 {lines.Count} 项）");
-            M3Widgets.CopyButton($"##enumgaps_{name}", text, "复制", style: M3ButtonStyle.Text);
+            M3Widgets.SectionLabel($"{name} ({lines.Count} missing)");
+            M3Widgets.CopyButton($"##enumgaps_{name}", text, "Copy", style: M3ButtonStyle.Text);
             foreach (var line in lines)
             {
                 ImGui.TextUnformatted(line);
@@ -1470,7 +1502,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
 
     private void DrawEventsTab()
     {
-        DrawViewSelector("##events_view", "事件视图", _eventViews, ref _eventsView);
+        DrawViewSelector("##events_view", "Event view", _eventViews, ref _eventsView);
 
         if (_eventsView == 0)
         {
@@ -1502,9 +1534,9 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
     private bool DrawPlans()
     {
         var resetPF = false;
-        using var card = M3Card.Begin("replay_plan", "冷却计划", FontAwesomeIcon.CalendarAlt);
+        using var card = M3Card.Begin("replay_plan", "Cooldown plan", FontAwesomeIcon.CalendarAlt);
         var suspended = _rmm.PlanSuspended;
-        if (_rmm.Player != null && M3Widgets.RowSwitch("暂停执行计划", ref suspended))
+        if (_rmm.Player != null && M3Widgets.RowSwitch("Suspend plan execution", ref suspended))
         {
             _rmm.PlanSuspended = suspended;
             resetPF = true;
@@ -1514,21 +1546,21 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             var plans = _plans.GetPlans(_mgr.ActiveModule.GetType(), _mgr.WorldState.Party.Player()?.Class ?? Class.None);
             var selection = plans.SelectedIndex + 1;
             var width = MathF.Max(1f, ImGui.GetContentRegionAvail().X - M3Card.RightInset);
-            M3Text.Draw("计划", M3TextStyle.Label);
+            M3Text.Draw("Plan", M3TextStyle.Label);
             if (M3Widgets.Combo("##replay_plan_selection", ref selection, plans.Plans.Count + 1,
-                    index => index == 0 ? "无计划" : plans.Plans[index - 1].Name, width, search: true))
+                    index => index == 0 ? "No plan" : plans.Plans[index - 1].Name, width, search: true))
             {
                 plans.SelectedIndex = selection - 1;
                 _plans.ModifyManifest(_mgr.ActiveModule.GetType(), _mgr.WorldState.Party.Player()?.Class ?? Class.None);
                 resetPF = true;
             }
 
-            if (M3Widgets.Button("##replay_plan_edit", plans.SelectedIndex >= 0 ? "编辑计划" : "新建计划",
+            if (M3Widgets.Button("##replay_plan_edit", plans.SelectedIndex >= 0 ? "Edit plan" : "New plan",
                     M3ButtonStyle.Tonal, plans.SelectedIndex >= 0 ? FontAwesomeIcon.Edit : FontAwesomeIcon.Plus))
             {
                 if (plans.SelectedIndex < 0)
                 {
-                    var plan = new Plan($"新计划 {plans.Plans.Count + 1}", _mgr.ActiveModule.GetType()) { Guid = Guid.NewGuid().ToString(), Class = _mgr.WorldState.Party.Player()?.Class ?? Class.None, Level = _mgr.ActiveModule.Info.PlanLevel };
+                    var plan = new Plan($"New {plans.Plans.Count + 1}", _mgr.ActiveModule.GetType()) { Guid = Guid.NewGuid().ToString(), Class = _mgr.WorldState.Party.Player()?.Class ?? Class.None, Level = _mgr.ActiveModule.Info.PlanLevel };
                     plans.SelectedIndex = plans.Plans.Count;
                     _plans.ModifyPlan(null, plan);
                 }
@@ -1541,10 +1573,10 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         }
         else
         {
-            M3Text.Draw(_mgr.ActiveModule == null ? "仅在模块运行时可使用计划。" : "此模块不支持冷却计划。", M3TextStyle.Muted);
+            M3Text.Draw(_mgr.ActiveModule == null ? "Plans are available while a module is active." : "This module does not support cooldown plans.", M3TextStyle.Muted);
         }
 
-        M3Text.Draw($"模块：{_rmm}", M3TextStyle.Muted, wrap: true);
+        M3Text.Draw($"Modules: {_rmm}", M3TextStyle.Muted, wrap: true);
         return resetPF;
     }
 
@@ -1580,13 +1612,13 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         if (actor.HPMP.MaxHP > 0u)
         {
             var frac = Math.Min((float)(actor.HPMP.CurHP + actor.HPMP.Shield) / actor.HPMP.MaxHP, 1f);
-            ImGui.ProgressBar(frac, new(ImGui.GetColumnWidth(), 0), $"{frac:#0.#%} ({actor.HPMP.CurHP} + {actor.HPMP.Shield} / {actor.HPMP.MaxHP}) [待结算 {actor.PendingHPDifference}]");
+            ImGui.ProgressBar(frac, new(ImGui.GetColumnWidth(), 0), $"{frac:#0.#%} ({actor.HPMP.CurHP} + {actor.HPMP.Shield} / {actor.HPMP.MaxHP}) [{actor.PendingHPDifference} pending]");
         }
 
         ImGui.TableNextColumn();
         var frameDuration = _player.WorldState.Frame.Duration;
         var speed = frameDuration > 0f ? (actor.Position - actor.PrevPosition).Length() / frameDuration : 0f;
-        ImGui.TextUnformatted($"{(actor.IsDead ? "（已死亡）" : "")}{actor} (r={actor.HitboxRadius:f2}, s={speed:f3})");
+        ImGui.TextUnformatted($"{(actor.IsDead ? "(Dead) " : "")}{actor} (r={actor.HitboxRadius:f2}, s={speed:f3})");
 
         ImGui.TableNextColumn();
         var target = _player.WorldState.Actors.Find(actor.TargetID);
@@ -1621,7 +1653,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
         }
 
-        ImGui.TextUnformatted($"{(actor.PendingKnockbacks.Count > 0 ? "待结算击退，" : "")}{(actor.MountId != 0 ? $"骑乘中（{actor.MountId}），" : "")}状态 {numRealStatuses} + {actor.PendingStatuses.Count}，驱散 {actor.PendingDispels.Count}，待生效效果 {numIncoming}");
+        ImGui.TextUnformatted($"{(actor.PendingKnockbacks.Count > 0 ? "Knockbacks pending, " : "")}{(actor.MountId != 0 ? $"Mounted ({actor.MountId}), " : "")}{numRealStatuses} + {actor.PendingStatuses.Count} statuses, {actor.PendingDispels.Count} dispels, {numIncoming} incoming effects");
         if (ImGui.IsItemHovered() && numRealStatuses + actor.PendingStatuses.Count + actor.PendingDispels.Count + numIncoming > 0)
         {
             using var tooltip = ImRaii.Tooltip();
@@ -1634,16 +1666,16 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                     ref var s = ref actor.Statuses[i];
                     if (s.ID != default)
                     {
-                        ImGui.TextUnformatted($"[{i}] {Utils.StatusString(s.ID)} ({s.Extra}): {Utils.StatusTimeString(s.ExpireAt, _player.WorldState.CurrentTime)}{fromString("来源：", s.SourceID)}");
+                        ImGui.TextUnformatted($"[{i}] {Utils.StatusString(s.ID)} ({s.Extra}): {Utils.StatusTimeString(s.ExpireAt, _player.WorldState.CurrentTime)}{fromString("from", s.SourceID)}");
                     }
                 }
                 foreach (ref var s in actor.PendingStatuses.AsSpan())
                 {
-                    ImGui.TextUnformatted($"[待结算] {Utils.StatusString(s.StatusId)} ({s.ExtraLo}){fromString("来源：", s.Effect.SourceInstanceID)}");
+                    ImGui.TextUnformatted($"[pending] {Utils.StatusString(s.StatusId)} ({s.ExtraLo}){fromString("from", s.Effect.SourceInstanceID)}");
                 }
                 foreach (ref var s in actor.PendingDispels.AsSpan())
                 {
-                    ImGui.TextUnformatted($"[驱散] {Utils.StatusString(s.StatusId)}{fromString("驱散者：", s.Effect.SourceInstanceID)}");
+                    ImGui.TextUnformatted($"[dispel] {Utils.StatusString(s.StatusId)}{fromString("by", s.Effect.SourceInstanceID)}");
                 }
                 var lenE = actor.IncomingEffectSlots.Length;
                 for (var i = 0; i < lenE; ++i)
@@ -1651,7 +1683,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                     ref readonly var inc = ref actor.IncomingEffectSlots[i];
                     if (inc.GlobalSequence != default)
                     {
-                        ImGui.TextUnformatted($"[待生效 {i}] {inc.GlobalSequence}/{inc.TargetIndex} {inc.Action}{fromString("来源：", inc.SourceInstanceID)}");
+                        ImGui.TextUnformatted($"[incoming {i}] {inc.GlobalSequence}/{inc.TargetIndex} {inc.Action}{fromString("from", inc.SourceInstanceID)}");
                     }
                 }
             }
@@ -1663,12 +1695,12 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         ImGui.TableSetupColumn("X", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
         ImGui.TableSetupColumn("Y", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
         ImGui.TableSetupColumn("Z", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
-        ImGui.TableSetupColumn("朝向", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
+        ImGui.TableSetupColumn("Rot", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
         ImGui.TableSetupColumn("HP", ImGuiTableColumnFlags.WidthFixed, 200f);
-        ImGui.TableSetupColumn("名称");
-        ImGui.TableSetupColumn("目标");
-        ImGui.TableSetupColumn("咏唱");
-        ImGui.TableSetupColumn("状态");
+        ImGui.TableSetupColumn("Name");
+        ImGui.TableSetupColumn("Target");
+        ImGui.TableSetupColumn("Cast");
+        ImGui.TableSetupColumn("Statuses");
     }
 
     private bool DrawPartyTable()
@@ -1680,20 +1712,20 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         {
             return false;
         }
-        ImGui.TableSetupColumn("视角", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize,
-            MathF.Max(M3Widgets.RadioSize().X, ImGui.CalcTextSize("视角").X));
-        ImGui.TableSetupColumn("职业", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 30f);
-        ImGui.TableSetupColumn("分配", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, M3Widgets.ComboWidthFor("未分配"));
+        ImGui.TableSetupColumn("POV", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize,
+            MathF.Max(M3Widgets.RadioSize().X, ImGui.CalcTextSize("POV").X));
+        ImGui.TableSetupColumn("Class", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 30f);
+        ImGui.TableSetupColumn("Assign", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, M3Widgets.ComboWidthFor("Unassigned"));
         ImGui.TableSetupColumn("X", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
         ImGui.TableSetupColumn("Y", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
         ImGui.TableSetupColumn("Z", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
-        ImGui.TableSetupColumn("朝向", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
+        ImGui.TableSetupColumn("Rot", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoResize, 90f);
         ImGui.TableSetupColumn("HP", ImGuiTableColumnFlags.WidthFixed, 200f);
-        ImGui.TableSetupColumn("名称", ImGuiTableColumnFlags.WidthFixed, 100f);
-        ImGui.TableSetupColumn("目标", ImGuiTableColumnFlags.WidthFixed, 100f);
-        ImGui.TableSetupColumn("咏唱", ImGuiTableColumnFlags.WidthFixed, 100f);
-        ImGui.TableSetupColumn("状态", ImGuiTableColumnFlags.WidthFixed, 100f);
-        ImGui.TableSetupColumn("提示", ImGuiTableColumnFlags.WidthFixed, 250f);
+        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 100f);
+        ImGui.TableSetupColumn("Target", ImGuiTableColumnFlags.WidthFixed, 100f);
+        ImGui.TableSetupColumn("Cast", ImGuiTableColumnFlags.WidthFixed, 100f);
+        ImGui.TableSetupColumn("Statuses", ImGuiTableColumnFlags.WidthFixed, 100f);
+        ImGui.TableSetupColumn("Hints", ImGuiTableColumnFlags.WidthFixed, 250f);
         ImGui.TableHeadersRow();
         foreach ((var slot, var player) in _player.WorldState.Party.WithSlot(true))
         {
@@ -1733,7 +1765,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                         ImGui.SameLine();
                     }
                     firstHint = false;
-                    ImGui.PushStyleColor(ImGuiCol.Text, risk ? M3.Scheme.Error : M3.Scheme.Success);
+                    ImGui.PushStyleColor(ImGuiCol.Text, M3.TextColor(risk ? M3.Scheme.Error : M3.Scheme.Success));
                     ImGui.TextUnformatted(hint);
                     ImGui.PopStyleColor();
                 }
@@ -1748,7 +1780,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
     {
         if (_mgr.ActiveModule == null)
         {
-            M3Widgets.EmptyState("##replay_noenemies", "此处没有启用的首领模块", "敌人按当前模块的对象 ID 分组。", FontAwesomeIcon.Dragon);
+            M3Widgets.EmptyState("##replay_noenemies", "No boss module is active here", "Enemies are grouped by the active module's object IDs.", FontAwesomeIcon.Dragon);
             return;
         }
 
@@ -1791,7 +1823,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
 
     private void DrawAllActorsTable()
     {
-        M3TextField.Draw("##actor_filter", "按名称或对象 ID 筛选", ref _actorFilter, MathF.Min(360f * M3.Scale, ImGui.GetContentRegionAvail().X));
+        M3TextField.Draw("##actor_filter", "Filter by name or object ID", ref _actorFilter, MathF.Min(360f * M3.Scale, ImGui.GetContentRegionAvail().X));
         ImGui.Dummy(new(0f, M3.Space1));
 
         using var style = M3Table.PushStyle();
@@ -1821,15 +1853,15 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var player = _player.WorldState.Party[_povSlot];
         if (player == null)
         {
-            M3Widgets.EmptyState("##replay_noai", "当前视角玩家不在场景中", "通过场地上方的视角按钮选择其他玩家。", FontAwesomeIcon.Robot);
+            M3Widgets.EmptyState("##replay_noai", "The point-of-view player is not in the world", "Pick another player with the POV chip above the arena.", FontAwesomeIcon.Robot);
             return;
         }
 
-        using (M3Card.Begin("replay_pathfinding", "寻路", FontAwesomeIcon.Route))
+        using (M3Card.Begin("replay_pathfinding", "Pathfinding", FontAwesomeIcon.Route))
         {
-            var rebuild = M3Widgets.RowDragFloat("区域缓冲距离", ref _pfCushion, 0f, 5f, "%.1f y", step: 0.1f);
-            rebuild |= M3Widgets.RowDragFloat("技能范围", ref _pfTargetRadius, 3f, 25f, "%.1f y", step: 0.1f);
-            rebuild |= M3Widgets.RowCombo("技能身位", ref _pfPositional, itemLabel: UICombo.EnumString);
+            var rebuild = M3Widgets.RowDragFloat("Zone cushion", ref _pfCushion, 0f, 5f, "%.1f y", step: 0.1f);
+            rebuild |= M3Widgets.RowDragFloat("Ability range", ref _pfTargetRadius, 3f, 25f, "%.1f y", step: 0.1f);
+            rebuild |= M3Widgets.RowCombo("Ability positional", ref _pfPositional, itemLabel: UICombo.EnumString);
             if (rebuild)
             {
                 ResetPF();
@@ -1875,7 +1907,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
             var name = ModuleName(e.OID);
             var index = r.Encounters.IndexOf(e) + 1;
-            _tlEntries.Add(new(Seconds(e.Time.Start), Seconds(e.Time.End), $"{index}: {name}", $"第 {index} 场：{name}\n持续 {FormatSpan(e.Time.End - e.Time.Start)}，{(killed ? "已击败首领" : "团灭或重置")}，{e.Errors.Count} 个错误\n按住 Ctrl 点击跳转到开战时刻", killed ? TimelineKind.PullKill : TimelineKind.Pull, e.Time.Start, default));
+            _tlEntries.Add(new(Seconds(e.Time.Start), Seconds(e.Time.End), $"{index}: {name}", $"Pull {index}: {name}\n{FormatSpan(e.Time.End - e.Time.Start)} long, {(killed ? "boss killed" : "wipe or reset")}, {e.Errors.Count} error{(e.Errors.Count == 1 ? "" : "s")}\nCtrl+click to jump to the start of the pull", killed ? TimelineKind.PullKill : TimelineKind.Pull, e.Time.Start, default));
 
             var phaseEnter = e.Time.Start;
             foreach (var p in e.Phases)
@@ -1896,7 +1928,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                 var delta = actual - st.ExpectedDuration;
                 var kind = Math.Abs(delta) <= 1d ? TimelineKind.State : delta > 0d ? TimelineKind.StateLate : TimelineKind.StateEarly;
                 var label = st.Name.Length > 0 ? st.Name : $"{st.ID:X}";
-                _tlEntries.Add(new(Seconds(enter), Seconds(st.Exit), label, $"{st.ID:X} '{st.Name}'{(st.Comment.Length > 0 ? $" ({st.Comment})" : "")}\n预计 {st.ExpectedDuration:f1} 秒，实际 {actual:f1} 秒 ({(delta >= 0 ? "+" : "")}{delta:f1}s)\n在开战后 {FormatSpan(enter - e.Time.Start)} 进入该状态", kind, enter, default));
+                _tlEntries.Add(new(Seconds(enter), Seconds(st.Exit), label, $"{st.ID:X} '{st.Name}'{(st.Comment.Length > 0 ? $" ({st.Comment})" : "")}\nexpected {st.ExpectedDuration:f1}s, took {actual:f1}s ({(delta >= 0 ? "+" : "")}{delta:f1}s)\nentered at {FormatSpan(enter - e.Time.Start)} into the pull", kind, enter, default));
                 enter = st.Exit;
             }
         }
@@ -1927,7 +1959,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                         }
                         var aidName = aidType?.GeneratedEnumName(c.ID.ID) ?? c.ID.Name();
                         var cancelled = c.Time.Duration < c.ExpectedCastTime - 0.5f;
-                        var tooltip = $"{aidName} ({c.ID.ID})\n{sourceName} [{p.InstanceID:X}], 读条 {c.ExpectedCastTime:f1} 秒{(cancelled ? $"，在 {c.Time.Duration:f1} 秒后取消" : "")}{(c.Interruptible ? "，可打断" : "")}\n开战后 {FormatSpan(c.Time.Start - e.Time.Start)}\n形状：{ReplayGameData.ActionSummary(c.ID.ID)}";
+                        var tooltip = $"{aidName} ({c.ID.ID})\n{sourceName} [{p.InstanceID:X}], {c.ExpectedCastTime:f1}s cast{(cancelled ? $", cancelled after {c.Time.Duration:f1}s" : "")}{(c.Interruptible ? ", interruptible" : "")}\nat {FormatSpan(c.Time.Start - e.Time.Start)} into the pull\nShape: {ReplayGameData.ActionSummary(c.ID.ID)}";
                         var entry = new TimelineEntry(Seconds(c.Time.Start), Seconds(c.Time.End), aidName, tooltip, TimelineKind.Cast, c.Time.Start, M3Chart.SeriesColor((int)(c.ID.ID % 8u)));
                         if (isBoss)
                         {
@@ -1943,7 +1975,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         }
         var hiddenBossCasts = AddCapped(bossCasts, MaxBossCastRows);
         _tlBossCasts = (start, _tlEntries.Count - start);
-        _tlBossCastsTooltip = "本场战斗主要对象的读条" + HiddenNote(hiddenBossCasts, "“事件”标签页");
+        _tlBossCastsTooltip = "Casts by the pull's primary actor" + HiddenNote(hiddenBossCasts, "the Events tab");
         start = _tlEntries.Count;
         otherCasts.Sort(static (a, b) => a.Entry.Start.CompareTo(b.Entry.Start));
         var folded = new List<(TimelineEntry Entry, uint Aid, int Count)>(otherCasts.Count);
@@ -1968,18 +2000,18 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var foldedEntries = new List<TimelineEntry>(folded.Count);
         foreach (var (entry, _, count) in folded)
         {
-            foldedEntries.Add(count > 1 ? entry with { Label = $"{entry.Label} x{count}", Tooltip = $"{entry.Tooltip}\n{count} 次相同读条同时开始" } : entry);
+            foldedEntries.Add(count > 1 ? entry with { Label = $"{entry.Label} x{count}", Tooltip = $"{entry.Tooltip}\n{count} identical casts started together" } : entry);
         }
         var hiddenOtherCasts = AddCapped(foldedEntries, MaxStackRows);
         _tlOtherCasts = (start, _tlEntries.Count - start);
-        _tlOtherCastsTooltip = "本场战斗中其他敌人、辅助对象及物体的读条。同时开始的相同读条合并显示" + HiddenNote(hiddenOtherCasts, "“事件”标签页");
+        _tlOtherCastsTooltip = "Casts by every other enemy, helper and object in the pull; identical casts that start together are folded into one bar" + HiddenNote(hiddenOtherCasts, "the Events tab");
 
         start = _tlEntries.Count;
         foreach (var e in r.Encounters)
         {
             foreach (var error in e.Errors)
             {
-                _tlEntries.Add(new(Seconds(error.Timestamp), Seconds(error.Timestamp), "", $"开战后 {FormatSpan(error.Timestamp - e.Time.Start)} 发生错误\n{error.CompType?.Name ?? "module"}: {error.Message}", TimelineKind.Error, error.Timestamp, default));
+                _tlEntries.Add(new(Seconds(error.Timestamp), Seconds(error.Timestamp), "", $"Error at {FormatSpan(error.Timestamp - e.Time.Start)} into the pull\n{error.CompType?.Name ?? "module"}: {error.Message}", TimelineKind.Error, error.Timestamp, default));
             }
         }
         foreach (var p in r.Participants)
@@ -1992,7 +2024,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             {
                 if (dead)
                 {
-                    _tlEntries.Add(new(Seconds(time), Seconds(time), "", $"{p.NameAt(time).name ?? $"{p.InstanceID:X}"} 死亡\n点击跳转到死亡前 3 秒", TimelineKind.Death, time.AddSeconds(-3), default));
+                    _tlEntries.Add(new(Seconds(time), Seconds(time), "", $"{p.NameAt(time).name ?? $"{p.InstanceID:X}"} died\nClick to jump to three seconds before", TimelineKind.Death, time.AddSeconds(-3), default));
                 }
             }
         }
@@ -2001,7 +2033,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         start = _tlEntries.Count;
         foreach (var (time, text) in r.UserMarkers)
         {
-            _tlEntries.Add(new(Seconds(time), Seconds(time), "", $"标记：{text}", TimelineKind.Marker, time, default));
+            _tlEntries.Add(new(Seconds(time), Seconds(time), "", $"Marker: {text}", TimelineKind.Marker, time, default));
         }
         _tlMarkers = (start, _tlEntries.Count - start);
 
@@ -2015,31 +2047,31 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
             }
             var info = InfoAt(t.Time.Start);
             var id = info?.TetherIDType?.GeneratedEnumName(t.ID) is { } tn ? $"{tn} ({t.ID})" : $"{t.ID}";
-            tethers.Add(new(Seconds(t.Time.Start), Seconds(t.Time.End), id, $"连线 {id}\n{TimelineName(t.Source, t.Time.Start, info)} -> {TimelineName(t.Target, t.Time.Start, info)}\n持续 {t.Time}", TimelineKind.Tether, t.Time.Start, M3Chart.SeriesColor((int)(t.ID % 8u))));
+            tethers.Add(new(Seconds(t.Time.Start), Seconds(t.Time.End), id, $"Tether {id}\n{TimelineName(t.Source, t.Time.Start, info)} -> {TimelineName(t.Target, t.Time.Start, info)}\nlasted {t.Time}", TimelineKind.Tether, t.Time.Start, M3Chart.SeriesColor((int)(t.ID % 8u))));
         }
         var hiddenTethers = AddCapped(tethers, MaxStackRows);
         _tlTethers = (start, _tlEntries.Count - start);
-        _tlTethersTooltip = "与敌人或物体相关的连线" + HiddenNote(hiddenTethers, "“事件”标签页");
+        _tlTethersTooltip = "Tethers involving an enemy or object" + HiddenNote(hiddenTethers, "the Events tab");
 
         start = _tlEntries.Count;
         foreach (var icon in r.Icons)
         {
             var info = InfoAt(icon.Timestamp);
             var id = info?.IconIDType?.GeneratedEnumName(icon.ID) is { } inm ? $"{inm} ({icon.ID})" : $"{icon.ID}";
-            _tlEntries.Add(new(Seconds(icon.Timestamp), Seconds(icon.Timestamp), "", $"{TimelineName(icon.Source, icon.Timestamp, info)} 的图标 {id}", TimelineKind.Icon, icon.Timestamp, M3Chart.SeriesColor((int)(icon.ID % 8u))));
+            _tlEntries.Add(new(Seconds(icon.Timestamp), Seconds(icon.Timestamp), "", $"Icon {id} on {TimelineName(icon.Source, icon.Timestamp, info)}", TimelineKind.Icon, icon.Timestamp, M3Chart.SeriesColor((int)(icon.ID % 8u))));
         }
         _tlIcons = (start, _tlEntries.Count - start);
 
         start = _tlEntries.Count;
         foreach (var m in r.MapEffects)
         {
-            _tlEntries.Add(new(Seconds(m.Timestamp), Seconds(m.Timestamp), "", $"地图效果 {m.Index:X2} = {m.State:X8}", TimelineKind.MapEffect, m.Timestamp, default));
+            _tlEntries.Add(new(Seconds(m.Timestamp), Seconds(m.Timestamp), "", $"Map effect {m.Index:X2} = {m.State:X8}", TimelineKind.MapEffect, m.Timestamp, default));
         }
         foreach (var d in r.DirectorUpdates)
         {
             if ((d.UpdateID & 0xFFFFFFF0) is not (0x80000000 or 0x40000000))
             {
-                _tlEntries.Add(new(Seconds(d.Timestamp), Seconds(d.Timestamp), "", $"副本控制器 {d.UpdateID:X8}：{d.Param1:X} {d.Param2:X} {d.Param3:X} {d.Param4:X}", TimelineKind.Director, d.Timestamp, default));
+                _tlEntries.Add(new(Seconds(d.Timestamp), Seconds(d.Timestamp), "", $"Director {d.UpdateID:X8}: {d.Param1:X} {d.Param2:X} {d.Param3:X} {d.Param4:X}", TimelineKind.Director, d.Timestamp, default));
             }
         }
         _tlEnvironment = (start, _tlEntries.Count - start);
@@ -2053,11 +2085,11 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         foreach (var c in result.Components)
         {
             var color = M3Chart.SeriesColor((int)((uint)StableHash(c.FullName) % 8u));
-            spans.Add(new(Seconds(c.Start), Seconds(c.End), c.Name, $"{c.Module} 中的 {c.Name}\n{c.FullName}\n持续 {(c.End - c.Start).TotalSeconds:f1} 秒\n按住 Ctrl 点击跳转到添加时刻", TimelineKind.Component, c.Start, color));
+            spans.Add(new(Seconds(c.Start), Seconds(c.End), c.Name, $"{c.Name} in {c.Module}\n{c.FullName}\nexisted for {(c.End - c.Start).TotalSeconds:f1}s\nCtrl+click to jump to when it was added", TimelineKind.Component, c.Start, color));
         }
         var hidden = AddCapped(spans, MaxStackRows);
         _tlComponents = (start, _tlEntries.Count - start);
-        _tlComponentsTooltip = "模块中各组件的存在时间，来自后台运行日志的结果" + HiddenNote(hidden, "模块 > 历史");
+        _tlComponentsTooltip = "When each component of a module existed, from a background run of the modules over the log" + HiddenNote(hidden, "Module > History");
     }
 
     private int AddCapped(List<TimelineEntry> items, int maxRows)
@@ -2094,7 +2126,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         return hidden;
     }
 
-    private static string HiddenNote(int hidden, string where) => hidden > 0 ? $"\n重叠超过 {MaxStackRows} 行，另有 {hidden} 项未绘制，请查看{where}" : "";
+    private static string HiddenNote(int hidden, string where) => hidden > 0 ? $"\n{hidden} more not drawn because more than {MaxStackRows} overlap; see {where}" : "";
 
     private static int StableHash(string text)
     {
@@ -2114,11 +2146,11 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
     {
         if (p == null)
         {
-            return "无人";
+            return "nobody";
         }
         if (p.Type == ActorType.Player)
         {
-            return p.NameAt(t).name is { Length: > 0 } n ? n : $"玩家 {p.InstanceID & 0xFFFF:X4}";
+            return p.NameAt(t).name is { Length: > 0 } n ? n : $"player {p.InstanceID & 0xFFFF:X4}";
         }
         return info?.ObjectIDType?.GeneratedEnumName(p.OID) ?? (p.NameAt(t).name is { Length: > 0 } name ? $"{name} ({p.OID:X})" : $"{p.OID:X}");
     }
@@ -2434,7 +2466,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var dir = new FileInfo(_player.Replay.Path).Directory;
         if (dir == null || !dir.Exists)
         {
-            ShowNotice("日志文件夹已不存在", M3Severity.Error);
+            ShowNotice("The log's folder no longer exists", M3Severity.Error);
             return;
         }
 
@@ -2445,7 +2477,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         catch (Exception ex)
         {
             Service.Log($"Error opening directory {dir}: {ex}");
-            ShowNotice("无法打开文件夹", M3Severity.Error);
+            ShowNotice("Could not open the folder", M3Severity.Error);
         }
     }
 
@@ -2460,7 +2492,7 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var splitTime = _curTime;
         var dir = new FileInfo(replay.Path).Directory!;
         _exporting = true;
-        ShowNotice("正在拆分日志…");
+        ShowNotice("Splitting the log...");
         _ = Task.Run(() =>
         {
             try
@@ -2476,12 +2508,12 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                 {
                     player.AdvanceTo(DateTime.MaxValue, static () => { });
                 }
-                ShowNotice("已将前后两份日志（Before 和 After）保存至原日志所在文件夹", M3Severity.Success);
+                ShowNotice("Saved the Before and After logs next to this one", M3Severity.Success);
             }
             catch (Exception ex)
             {
                 Service.Log($"Failed to split replay {replay.Path}: {ex}");
-                ShowNotice("拆分日志失败，请查看 Dalamud 日志", M3Severity.Error);
+                ShowNotice("Splitting the log failed; see the Dalamud log", M3Severity.Error);
             }
             finally
             {
@@ -2501,15 +2533,15 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
         var enc = replay.Encounters.Find(e => e.Time.Start <= _curTime && e.Time.End >= _curTime);
         if (enc == null)
         {
-            ShowNotice("请先将播放位置移至战斗中", M3Severity.Warning);
+            ShowNotice("Move the playhead into a pull first", M3Severity.Warning);
             return;
         }
 
         var primaryActorName = enc.ParticipantsByOID.TryGetValue(enc.OID, out var primary) && primary.Count > 0 ? primary[0].NameAt(enc.Time.Start).name : null;
         var dir = new FileInfo(replay.Path).Directory!;
-        var prefix = $"Encounter_{Utils.StringToIdentifier(primaryActorName ?? "未知")}";
+        var prefix = $"Encounter_{Utils.StringToIdentifier(primaryActorName ?? "unknown")}";
         _exporting = true;
-        ShowNotice("正在保存本场战斗…");
+        ShowNotice("Saving the pull...");
         _ = Task.Run(() =>
         {
             try
@@ -2519,12 +2551,12 @@ sealed class ReplayDetailsWindow : RebornPanelWindow
                 player.AdvanceTo(enc.Time.Start, static () => { });
                 using var relogger = new ReplayRecorder(player.WorldState, ReplayLogFormat.BinaryCompressed, true, dir, prefix, false);
                 player.AdvanceTo(enc.Time.End, static () => { });
-                ShowNotice($"已将本场战斗另存为 {prefix}", M3Severity.Success);
+                ShowNotice($"Saved the pull as {prefix}", M3Severity.Success);
             }
             catch (Exception ex)
             {
                 Service.Log($"Failed to isolate encounter from replay {replay.Path}: {ex}");
-                ShowNotice("保存本场战斗失败，请查看 Dalamud 日志", M3Severity.Error);
+                ShowNotice("Saving the pull failed; see the Dalamud log", M3Severity.Error);
             }
             finally
             {

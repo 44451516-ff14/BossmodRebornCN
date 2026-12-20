@@ -139,22 +139,36 @@ sealed class P6SpreadingEntangledFlames(BossModule module) : Components.UniformS
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
         if (spell.Action.ID is (uint)AID.HotTail or (uint)AID.HotTailAOE)
+        {
             _tail = true;
+        }
         else if (spell.Action.ID is (uint)AID.HotWing or (uint)AID.HotWingAOE)
+        {
             _tail = false;
+        }
     }
 
     public override void AddHints(int slot, Actor actor, TextHints hints)
     {
         base.AddHints(slot, actor, hints);
         if (!_config.P6WrothNaurAssignments || _assignments == null)
+        {
             return;
+        }
+
         if (_assignments.MissingRoles)
+        {
             hints.Add("请先设置队伍职责，以分配邪龙炎站位！");
+        }
         else if (_assignments.Recovery)
+        {
             hints.Add("邪龙炎补位：确认仍存活的分摊搭档！");
+        }
+
         if (_assignments.IncompleteSigns)
+        {
             hints.Add("配对标记不全，改用职责优先级！");
+        }
     }
 
     public override void AddMovementHints(int slot, Actor actor, MovementHints movementHints)
@@ -209,7 +223,10 @@ sealed class P6SpreadingEntangledFlames(BossModule module) : Components.UniformS
             // Keep the final row after Hot Wing/Tail resolves. NumAOEs falls to
             // zero before the debuffs explode and cannot identify the pattern.
             if (_tail == null || _assignments == null || _assignments.MissingRoles || !Active)
+            {
                 return [];
+            }
+
             var assigned = _assignments.Slot(actor);
             ReadOnlySpan<float> positions = [-19f, -12f, -5f, 2f, 10f, 18f];
             return assigned is >= 0 and < 6

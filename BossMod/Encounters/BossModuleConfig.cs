@@ -1,26 +1,26 @@
-using Dalamud.Interface;
+﻿using Dalamud.Interface;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace BossMod;
 
-[ConfigDisplay(Name = "BOSS模块和雷达", Order = 1)]
+[ConfigDisplay(Name = "Boss modules and radar", Order = 1)]
 public sealed class BossModuleConfig : ConfigNode
 {
     public bool RadarResize;
 
     public override void DrawCustom(UITree tree, WorldState ws)
     {
-        if (UIMisc.M3Button("窗口居中"))
+        if (UIMisc.M3Button("Recenter Window"))
         {
             Service.BossModWindow?.RecenterWindow();
         }
     }
 
-    [SectionStart("首领模块", icon: FontAwesomeIcon.PuzzlePiece)]
+    [SectionStart("Boss modules", icon: FontAwesomeIcon.PuzzlePiece)]
     // boss module settings
-    [PropertyCombo(["占位（仅供开发）", "开发中", "已贡献", "已验证", "支持 AI"])]
-    [PropertyDisplay("模块加载的最低完成度", tooltip: "部分模块带有\"WIP\"（开发中）状态，修改此设置可强制加载这些模块")]
+    [PropertyCombo(["Dummy (dev work only)", "Work in progress", "Contributed", "Verified", "AI support"])]
+    [PropertyDisplay("Minimal maturity for the module to be loaded", tooltip: "Some modules will have the \"WIP\" status and will not automatically load unless you change this")]
     public BossModuleInfo.Maturity MinMaturity = BossModuleInfo.Maturity.Contributed;
 
     // Modules explicitly disabled from Supported fights. Primary actor OIDs are used as unique module IDs.
@@ -28,118 +28,118 @@ public sealed class BossModuleConfig : ConfigNode
     [JsonIgnore]
     internal HashSet<uint>? _disabledModuleOIDs;
 
-    [PropertyDisplay("允许模块自动使用技能", tooltip: "例如：在击退发生前自动使用防击退技能")]
+    [PropertyDisplay("Allow modules to automatically use actions", tooltip: "Example: modules can automatically use anti-knockback abilities before a knockback happens")]
     public bool AllowAutomaticActions = true;
 
-    [PropertyDisplay("在任务搜索器中标记已支持的任务", tooltip: "在已支持的普通及高难度任务等级要求旁显示“BMR”标记。\n颜色表示该任务可加载的首领模块中的最低完成度：红色 = 开发中，蓝色 = 已贡献，绿色 = 已验证，金色 = 支持 AI。")]
+    [PropertyDisplay("Mark supported duties in the Duty Finder", tooltip: "Shows a \"BMR\" label next to the level requirement of duties that have module support (Regular and High-end Duty).\nColor shows the lowest maturity among the duty's loadable boss modules: red = WIP, blue = Contributed, green = Verified, gold = AI support.")]
     public bool ShowDutyFinderIndicator = true;
 
-    [PropertyDisplay("最大加载距离", tooltip: "仅加载此距离内的首领模块。非副本区域内，超出此距离也会卸载已加载的模块。低于 100 米的值按 100 米处理。", format: "%.0f 米")]
+    [PropertyDisplay("Maximum load distance", tooltip: "A boss module loads only when its boss is within this many yalms of you. Outside duties, a loaded module also unloads once its boss is farther away than this. Values below 100 y are treated as 100 y.", format: "%.0f y")]
     [PropertySlider(100f, 500f, Speed = 0.1f, Logarithmic = true)]
     public float MaxLoadDistance = 500f;
 
-    [SectionStart("雷达窗口", icon: FontAwesomeIcon.WindowMaximize)]
+    [SectionStart("Radar window", icon: FontAwesomeIcon.WindowMaximize)]
     // radar window settings
-    [PropertyDisplay("启用雷达", separator: true)]
+    [PropertyDisplay("Enable radar", separator: true)]
     public bool EnableRadar = true;
 
-    [PropertyDisplay("[设置调整用]显示测试雷达和提示窗口", tooltip: "无需进入首领战即可配置雷达和提示窗口，便于调试", separator: true, depends: nameof(EnableRadar))]
+    [PropertyDisplay("Show testing radar and hint window", tooltip: "Useful for configuring your radar and hint windows without being inside of a boss encounter", separator: true, depends: nameof(EnableRadar))]
     public bool ShowDemo = false;
 
-    [PropertyDisplay("锁定雷达和提示窗口的位置及鼠标交互")]
+    [PropertyDisplay("Lock radar and hint window movement and mouse interaction")]
     public bool Lock = false;
 
-    [PropertyDisplay("透明雷达窗口背景", tooltip: "竞技场以外的点击会穿透窗口。拖动竞技场可移动雷达，右键点击可重新居中。锁定雷达后，所有点击都会穿透。透明效果仅在游戏所在显示器上有效。")]
+    [PropertyDisplay("Transparent radar window background", tooltip: "Clicks outside the arena pass through. Drag the arena to move the radar or right-click it to recenter. Lock the radar to let all clicks pass through. Transparency works only on the game's monitor.")]
     public bool TrishaMode = true;
 
-    [PropertyDisplay("为雷达竞技场添加不透明背景")]
+    [PropertyDisplay("Add opaque background to the arena in the radar")]
     public bool OpaqueArenaBackground = true;
 
-    [PropertyDisplay("雷达竞技场缩放比例", tooltip: "雷达窗口中竞技场的显示比例", format: "%.2fx")]
+    [PropertyDisplay("Radar arena scale factor", tooltip: "Scale of the arena inside of the radar window", format: "%.2fx")]
     [PropertySlider(0.1f, 10f, Speed = 0.1f, Logarithmic = true)]
     public float ArenaScale = 1f;
 
-    [PropertyDisplay("根据镜头方向旋转雷达")]
+    [PropertyDisplay("Rotate radar to match camera orientation")]
     public bool RotateArena = true;
 
-    [PropertyDisplay("当禁用旋转时镜像翻转180°")]
+    [PropertyDisplay("Rotate map by 180° if rotating map is off")]
     public bool FlipArena = false;
 
-    [PropertyDisplay("为雷达旋转预留额外空间", tooltip: "开启旋转功能时，可为雷达两侧预留空间以防止边缘裁剪，适应战斗中的镜头旋转或方向标识需求", format: "%.2fx")]
+    [PropertyDisplay("Give radar extra space for rotations", tooltip: "Extra space on the sides of the radar, so its edges aren't clipped while it rotates with your camera, and so the cardinal directions have room.", format: "%.2fx")]
     [PropertySlider(1f, 2f, Speed = 0.1f, Logarithmic = true)]
     public float SlackForRotations = 1.5f;
 
-    [SectionStart("雷达内容", icon: FontAwesomeIcon.MapMarkedAlt)]
-    [PropertyDisplay("显示雷达竞技场边框")]
+    [SectionStart("Radar contents", icon: FontAwesomeIcon.MapMarkedAlt)]
+    [PropertyDisplay("Show arena border in radar")]
     public bool ShowBorder = true;
 
-    [PropertyDisplay("玩家处于危险区域时改变边框颜色", tooltip: "当你站在可能被机制击中的位置时，竞技场边框将使用敌人颜色。", depends: nameof(ShowBorder))]
+    [PropertyDisplay("Change arena border color if player is at risk", tooltip: "Draws the arena border in the Enemy color while you stand where a mechanic is likely to hit you.", depends: nameof(ShowBorder))]
     public bool ShowBorderRisk = true;
 
-    [PropertyDisplay("显示雷达标记的轮廓和阴影")]
+    [PropertyDisplay("Show outlines and shadows on various radar markings")]
     public bool ShowOutlinesAndShadows = true;
 
-    [PropertyDisplay("雷达元素厚度缩放因子", tooltip: "全局缩放雷达元素轮廓厚度", format: "%.2fx")]
+    [PropertyDisplay("Radar element thickness scale factor", tooltip: "Globally scales the outline thickness of radar elements", format: "%.2fx")]
     [PropertySlider(0.1f, 10f, Speed = 0.1f, Logarithmic = true)]
     public float ThicknessScale = 1f;
 
-    [PropertyDisplay("角色三角标记缩放比例", format: "%.2fx")]
+    [PropertyDisplay("Actor triangle scale factor", format: "%.2fx")]
     [PropertySlider(0.1f, 10f, Speed = 0.1f)]
     public float ActorScale = 1f;
 
-    [PropertyDisplay("在雷达上显示方位名称")]
+    [PropertyDisplay("Show cardinal direction names on radar")]
     public bool ShowCardinals = false;
 
-    [PropertyDisplay("方位名称字体大小", depends: nameof(ShowCardinals))]
+    [PropertyDisplay("Cardinal direction font size", depends: nameof(ShowCardinals))]
     [PropertySlider(0.1f, 100f, Speed = 1f)]
     public float CardinalsFontSize = 17f;
 
-    [PropertyDisplay("在雷达上显示标记")]
+    [PropertyDisplay("Show waymarks on radar")]
     public bool ShowWaymarks = false;
 
-    [PropertyDisplay("标记字体大小", depends: nameof(ShowWaymarks))]
+    [PropertyDisplay("Waymark font size", depends: nameof(ShowWaymarks))]
     [PropertySlider(0.1f, 100f, Speed = 1f)]
     public float WaymarkFontSize = 22f;
 
-    [PropertyDisplay("在雷达上显示标记（'攻击'、'束缚'、'忽略'和形状标记）")]
+    [PropertyDisplay("Show signs on radar ('attack', 'bind', 'ignore', and shape markers)")]
     public bool ShowSigns = false;
 
-    [PropertyDisplay("始终显示所有存活的队伍成员")]
+    [PropertyDisplay("Always show all alive party members")]
     public bool ShowIrrelevantPlayers = false;
 
-    [PropertyDisplay("为雷达中无默认颜色的玩家按职责显示颜色")]
+    [PropertyDisplay("Show role-based colors on otherwise uncolored players in the radar")]
     public bool ColorPlayersBasedOnRole = false;
 
-    [PropertyDisplay("始终显示焦点目标队友", separator: true)]
+    [PropertyDisplay("Always show focus targeted party member", separator: true)]
     public bool ShowFocusTargetPlayer = false;
 
-    [PropertyDisplay("显示近战范围指示器")]
+    [PropertyDisplay("Show melee range indicator")]
     public bool ShowMeleeRangeIndicator = false;
 
-    [SectionStart("提示", icon: FontAwesomeIcon.CommentDots)]
+    [SectionStart("Hints", icon: FontAwesomeIcon.CommentDots)]
     // hint window settings
-    [PropertyDisplay("显示开怪前遭遇提示弹窗", tooltip: "开怪前显示该遭遇的专属提示。可在弹窗中永久隐藏单个遭遇，并在该遭遇配置窗口中重新启用。")]
+    [PropertyDisplay("Show pre-fight encounter hint popup", tooltip: "Shows encounter-specific notes before a pull. Individual encounters can be hidden permanently from the popup itself and re-enabled from that encounter's config window.")]
     public bool ShowPrePullHints = true;
 
-    [PropertyDisplay("在独立窗口显示文本提示", tooltip: "将提示窗口与雷达分离以便独立布局")]
+    [PropertyDisplay("Show text hints in separate window", tooltip: "Separates the radar window from the hints window, allowing you to reposition the hints window")]
     public bool HintsInSeparateWindow = false;
 
-    [PropertyDisplay("独立提示窗口透明化", depends: nameof(HintsInSeparateWindow))]
+    [PropertyDisplay("Make separate hints window transparent", depends: nameof(HintsInSeparateWindow))]
     public bool HintsInSeparateWindowTransparent = false;
 
-    [PropertyDisplay("显示机制序列和计时提示")]
+    [PropertyDisplay("Show mechanic sequence and timer hints")]
     public bool ShowMechanicTimers = true;
 
-    [PropertyDisplay("显示全屏机制提示")]
+    [PropertyDisplay("Show raidwide hints")]
     public bool ShowGlobalHints = true;
 
-    [PropertyDisplay("显示玩家专属提示和警告", separator: true)]
+    [PropertyDisplay("Show player hints and warnings", separator: true)]
     public bool ShowPlayerHints = true;
 
-    [PropertyDisplay("提示文本加粗")]
+    [PropertyDisplay("Bold hint text")]
     public bool BoldHintText = false;
 
-    [PropertyDisplay("提示文本描边", tooltip: "为提示文字添加深色描边，以增强其在游戏画面上的对比度。")]
+    [PropertyDisplay("Text outline", tooltip: "Adds a dark outline to hint text for contrast over the game world.")]
     public HintOutline HintTextOutline = HintOutline.Off;
 
     // Persisted separately from module-specific config so every encounter can support "Never show again". Primary actor OIDs are used as unique module IDs.
@@ -148,43 +148,46 @@ public sealed class BossModuleConfig : ConfigNode
     [JsonIgnore]
     internal HashSet<uint>? _suppressedPrePullHintOIDs;
 
-    [SectionStart("3D 世界投影", icon: FontAwesomeIcon.Cube)]
-    [PropertyDisplay("将雷达投影到 3D 世界")]
+    [SectionStart("3D world projection", icon: FontAwesomeIcon.Cube)]
+    [PropertyDisplay("Enable projecting radar into the 3D world")]
     public bool ProjectRadarInto3DWorld = false;
 
-    [PropertyDisplay("在 3D 世界显示角色三角标记", tooltip: "显示普通角色三角标记。关闭后机制标记（含击退落点）仍会显示。", depends: nameof(ProjectRadarInto3DWorld))]
+    [PropertyDisplay("Stream-safe world overlays", tooltip: "Draw world overlays through Dalamud instead of the native game UI, for capture tools such as Masked Carnivale. Overlays may appear above the game HUD.", depends: nameof(ProjectRadarInto3DWorld))]
+    public bool StreamSafeWorldOverlays = true;
+
+    [PropertyDisplay("Show actor triangles in the 3D world", tooltip: "Show ordinary actor triangles. Mechanic markers, including knockback destinations, remain visible when this is disabled.", depends: nameof(ProjectRadarInto3DWorld))]
     public bool ShowActorTrianglesIn3DWorld = true;
 
-    [PropertyDisplay("在 3D 世界中绘制竞技场轮廓", tooltip: "启用雷达 3D 投影后，可同时绘制竞技场轮廓", depends: nameof(ProjectRadarInto3DWorld))]
+    [PropertyDisplay("Include drawing arena outline into the 3D world", tooltip: "If projecting the radar into the 3D world is enabled, the outline can also be drawn", depends: nameof(ProjectRadarInto3DWorld))]
     public bool EnableArenaOutlineIn3DWorld = true;
 
-    [PropertyDisplay("允许在 3D 世界绘制文本与图标广告牌", tooltip: "启用雷达 3D 投影后，可绘制文本与图标广告牌", depends: nameof(ProjectRadarInto3DWorld))]
+    [PropertyDisplay("Allow drawing text and icon billboards into the 3D world", tooltip: "If projecting the radar into the 3D world is enabled, text and icons can also be drawn", depends: nameof(ProjectRadarInto3DWorld))]
     public bool EnableTextIconBillboards = true;
 
-    [PropertyDisplay("广告牌高度偏移", tooltip: "广告牌相对地面的高度（米），包括视线、文本和图标。", depends: nameof(EnableTextIconBillboards), format: "%.1f 米")]
+    [PropertyDisplay("Billboard height offset", tooltip: "How many yalms billboards should appear above ground. Includes gazes, text and icons.", depends: nameof(EnableTextIconBillboards), format: "%.1f y")]
     [PropertySlider(0f, 20f, Speed = 0.1f, Logarithmic = true)]
     public float BillboardHeightOffset = 5f;
 
     public enum HintOutline { Off, Subtle, Strong }
 
-    [PropertyDisplay("文本广告牌字号", tooltip: "调整 3D 世界文本广告牌大小", depends: nameof(EnableTextIconBillboards))]
+    [PropertyDisplay("Text billboard font size", tooltip: "Change text size of 3D world billboards", depends: nameof(EnableTextIconBillboards))]
     [PropertySlider(17f, 250f, Speed = 0.5f, Logarithmic = true)]
     public float TextBillboardFontSize = 110f;
 
-    [PropertyDisplay("图标广告牌字号", tooltip: "调整 3D 世界图标广告牌大小", separator: true, depends: nameof(EnableTextIconBillboards))]
+    [PropertyDisplay("Icon billboard font size", tooltip: "Change icon size of 3D world billboards", separator: true, depends: nameof(EnableTextIconBillboards))]
     [PropertySlider(17f, 250f, Speed = 0.5f, Logarithmic = true)]
     public float IconBillboardFontSize = 110f;
 
-    [SectionStart("屏幕与游戏世界", icon: FontAwesomeIcon.Desktop)]
-    [PropertyDisplay("玩家危险时屏幕边缘脉冲", tooltip: "出现玩家警告时，屏幕边缘会以危险边框色（敌人色）脉冲。独立于雷达与 3D 投影设置。")]
+    [SectionStart("Screen and world", icon: FontAwesomeIcon.Desktop)]
+    [PropertyDisplay("Pulse screen edges when player is at risk", tooltip: "A glow pulses in the risky arena border color (Enemy color) while a player warning is active. Works independently of the radar and 3D projection settings.")]
     public bool ShowScreenRiskBorder = false;
 
-    [PropertyDisplay("屏幕危险脉冲强度", depends: nameof(ShowScreenRiskBorder))]
+    [PropertyDisplay("Screen danger pulse intensity", depends: nameof(ShowScreenRiskBorder))]
     [PropertySlider(0f, 10f, Speed = 0.1f)]
     public float ScreenRiskBorderIntensity = 2.5f;
 
     // misc. settings
-    [PropertyDisplay("在游戏中显示移动提示", tooltip: "使用较少，但可以在游戏中显示箭头，指示在某些机制中移动的位置")]
+    [PropertyDisplay("Show movement hints in world", tooltip: "Not used very much, but can show you arrows in the game world to indicate where to move for certain mechanics")]
     public bool ShowWorldArrows = false;
 
     public override void Deserialize(JsonElement j, JsonSerializerOptions ser)

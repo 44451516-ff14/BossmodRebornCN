@@ -9,11 +9,11 @@ public static class UIStrategyValue
 {
     public static readonly (string Name, float Value)[] PriorityBaselines =
     [
-        ("极低", ActionQueue.Priority.VeryLow),
-        ("低", ActionQueue.Priority.Low),
-        ("中", ActionQueue.Priority.Medium),
-        ("高", ActionQueue.Priority.High),
-        ("极高", ActionQueue.Priority.VeryHigh),
+        ("Very Low", ActionQueue.Priority.VeryLow),
+        ("Low", ActionQueue.Priority.Low),
+        ("Medium", ActionQueue.Priority.Medium),
+        ("High", ActionQueue.Priority.High),
+        ("Very High", ActionQueue.Priority.VeryHigh),
     ];
 
     public static List<string> Preview(StrategyValue value, StrategyConfigTrack cfg, BossModuleRegistry.Info? moduleInfo)
@@ -23,10 +23,10 @@ public static class UIStrategyValue
             case StrategyValueTrack t:
                 var opt = cfg.Options[t.Option];
                 return [
-                    $"选项：{opt.UIName}",
-                    $"备注：{value.Comment}",
-                    $"优先级：{(float.IsNaN(t.PriorityOverride) ? $"默认（{opt.DefaultPriority:f}）" : t.PriorityOverride.ToString("f"))}",
-                    $"目标：{PreviewTarget(t, moduleInfo)}"
+                    $"Option: {opt.UIName}",
+                    $"Comment: {value.Comment}",
+                    $"Priority: {(float.IsNaN(t.PriorityOverride) ? $"default ({opt.DefaultPriority:f})" : t.PriorityOverride.ToString("f"))}",
+                    $"Target: {PreviewTarget(t, moduleInfo)}"
                 ];
             default:
                 return [];
@@ -44,26 +44,26 @@ public static class UIStrategyValue
             StrategyTarget.PointWaymark => $"{(Waymark)value.TargetParam}",
             _ => ""
         };
-        var offsetDetails = value.Target == StrategyTarget.PointAbsolute ? $" {value.Offset1}x{value.Offset2}" : value.Offset1 != 0 ? $" + 半径={value.Offset1}，方向={value.Offset2}" : "";
+        var offsetDetails = value.Target == StrategyTarget.PointAbsolute ? $" {value.Offset1}x{value.Offset2}" : value.Offset1 != 0 ? $" + R{value.Offset1}, dir={value.Offset2}" : "";
         return (targetDetails.Length > 0 ? $"{TargetName(value.Target)} ({targetDetails})" : TargetName(value.Target)) + offsetDetails;
     }
 
     public static string TargetName(StrategyTarget target) => target switch
     {
-        StrategyTarget.Automatic => "自动",
-        StrategyTarget.Self => "自己",
-        StrategyTarget.PartyByAssignment => "按分工选择队员",
-        StrategyTarget.PartyWithLowestHP => "HP 最低的队员",
-        StrategyTarget.PartyByFilter => "符合筛选条件的队员",
-        StrategyTarget.EnemyWithHighestPriority => "优先级最高的敌人",
-        StrategyTarget.EnemyByOID => "指定敌人",
-        StrategyTarget.PointAbsolute => "固定位置",
-        StrategyTarget.PointCenter => "场地中心附近",
-        StrategyTarget.PointWaymark => "场地标记附近",
+        StrategyTarget.Automatic => Loc.T("Automatic"),
+        StrategyTarget.Self => Loc.T("Yourself"),
+        StrategyTarget.PartyByAssignment => Loc.T("Party member by role"),
+        StrategyTarget.PartyWithLowestHP => Loc.T("Lowest HP party member"),
+        StrategyTarget.PartyByFilter => Loc.T("Party members matching a filter"),
+        StrategyTarget.EnemyWithHighestPriority => Loc.T("Highest priority enemy"),
+        StrategyTarget.EnemyByOID => Loc.T("Specific enemy"),
+        StrategyTarget.PointAbsolute => Loc.T("Fixed point"),
+        StrategyTarget.PointCenter => Loc.T("Point near the arena center"),
+        StrategyTarget.PointWaymark => Loc.T("Point near a waymark"),
         _ => target.ToString()
     };
 
-    public static bool DrawEditorTrackOption(StrategyValueTrack value, StrategyConfigTrack cfg, int? level, string label = "选项")
+    public static bool DrawEditorTrackOption(StrategyValueTrack value, StrategyConfigTrack cfg, int? level, string label = "Option")
     {
         var option = value.Option;
         var modified = M3Widgets.Combo($"##{label}_option", ref option, cfg.Options.Count, i => cfg.Options[i].UIName, ImGui.CalcItemWidth(),
@@ -97,13 +97,13 @@ public static class UIStrategyValue
 
     private static string PreviewParam(StrategyPartyFiltering pf)
     {
-        string excludeIfSet(StrategyPartyFiltering flag, string value) => (pf & flag) != 0 ? $"，排除{value}" : "";
-        return $"{((pf & StrategyPartyFiltering.IncludeSelf) != 0 ? "包含" : "排除")}自己"
-            + excludeIfSet(StrategyPartyFiltering.ExcludeTanks, "防护职业")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeHealers, "治疗职业")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeMelee, "近战职业")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeRanged, "远程职业")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeNoPredictedDamage, "预计不会受伤的玩家");
+        string excludeIfSet(StrategyPartyFiltering flag, string value) => (pf & flag) != 0 ? $", exclude {value}" : "";
+        return $"{((pf & StrategyPartyFiltering.IncludeSelf) != 0 ? "include" : "exclude")} self"
+            + excludeIfSet(StrategyPartyFiltering.ExcludeTanks, "tanks")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeHealers, "healers")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeMelee, "melee")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeRanged, "ranged")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeNoPredictedDamage, "players not expecting damage");
     }
 }
 
@@ -241,7 +241,7 @@ public sealed class FakeFloatRenderer : TrackRenderer
             value.Option = (int)(cur * 10f - 10f);
             modified = true;
         }
-        if (UIMisc.Checkbox("停留在判定圈边缘", ref isOnHitbox))
+        if (UIMisc.Checkbox(Loc.T("Stay on edge of hitbox"), ref isOnHitbox))
         {
             value.Option = isOnHitbox ? 0 : 1;
             modified = true;

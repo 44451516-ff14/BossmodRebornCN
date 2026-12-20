@@ -8,26 +8,26 @@ internal static class AIControls
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
     private static readonly ConfigTypeMetadata _metadata = GeneratedConfigMetadata.Get<AIConfig>();
 
-    public static string Label(string field) => _metadata.FieldsByName[field].Display?.Label ?? field;
+    public static string Label(string field) => Loc.T(_metadata.FieldsByName[field].Display?.Label ?? field);
 
-    public static string Tooltip(string field) => _metadata.FieldsByName[field].Display?.Tooltip ?? "";
+    public static string Tooltip(string field) => Loc.T(_metadata.FieldsByName[field].Display?.Tooltip ?? "");
 
     public static bool DistanceThresholdRows(AIConfig config, bool enabled)
     {
         const string field = nameof(AIConfig.DistanceThresholds);
         M3Widgets.SectionLabel(Label(field));
         M3Tooltip.Hovered(Tooltip(field));
-        var modified = DistanceThresholdRow(config, Role.Tank, "防护", enabled);
-        modified |= DistanceThresholdRow(config, Role.Healer, "治疗", enabled);
-        modified |= DistanceThresholdRow(config, Role.Melee, "近战输出", enabled);
-        modified |= DistanceThresholdRow(config, Role.Ranged, "远程输出", enabled);
+        var modified = DistanceThresholdRow(config, Role.Tank, Loc.T("Tank"), enabled);
+        modified |= DistanceThresholdRow(config, Role.Healer, Loc.T("Healer"), enabled);
+        modified |= DistanceThresholdRow(config, Role.Melee, Loc.T("Melee DPS"), enabled);
+        modified |= DistanceThresholdRow(config, Role.Ranged, Loc.T("Ranged DPS"), enabled);
         return modified;
     }
 
     private static bool DistanceThresholdRow(AIConfig config, Role role, string label, bool enabled)
     {
         var (minimum, maximum) = config.TargetDistanceFor(role);
-        if (!M3Widgets.RowRange($"{label}###ai_distance_{role}", ref minimum, ref maximum, 0f, TargetDistanceRange.Limit, "%.1f y", enabled: enabled, step: 0.1f))
+        if (!M3Widgets.RowRange($"{label}###ai_distance_{role}", ref minimum, ref maximum, 0f, TargetDistanceRange.Limit, "%.1f y", enabled: enabled, step: 0.5f))
         {
             return false;
         }
@@ -40,30 +40,30 @@ internal static class AIControls
     {
         if (ai.Beh == null)
         {
-            return ("已关闭", null);
+            return (Loc.T("Off"), null);
         }
 
         if (_config.ForbidMovement)
         {
-            return ("已开启，移动暂停", M3Severity.Warning);
+            return (Loc.T("On, movement paused"), M3Severity.Warning);
         }
 
         if (_config.MovementMode == AIMovementMode.PositionalOnly)
         {
-            return ("已开启，仅调整身位", M3Severity.Success);
+            return (Loc.T("On, positional only"), M3Severity.Success);
         }
 
         if (ai.MasterSlot == PartyState.PlayerSlot)
         {
-            return ("已开启，以自己为跟随对象", M3Severity.Success);
+            return (Loc.T("On, following you"), M3Severity.Success);
         }
 
         var master = ai.WorldState.Party[ai.MasterSlot];
-        return (master != null ? $"已开启，正在跟随 {master.Name}（队伍位置 {ai.MasterSlot + 1}）" : "已开启", M3Severity.Success);
+        return (master != null ? Loc.F("On, following {0} (slot {1})", master.Name, ai.MasterSlot + 1) : Loc.T("On"), M3Severity.Success);
     }
 
     public static string ShortStatus(AIManager ai)
-        => ai.Beh == null ? "关闭" : _config.ForbidMovement ? "暂停" : _config.MovementMode == AIMovementMode.PositionalOnly ? "仅身位" : "开启";
+        => ai.Beh == null ? "Off" : _config.ForbidMovement ? "Paused" : _config.MovementMode == AIMovementMode.PositionalOnly ? "Positional" : "On";
 
     public static void SetEnabled(AIManager ai, bool enabled)
     {
@@ -81,11 +81,11 @@ internal static class AIControls
     {
         if (slot == PartyState.PlayerSlot)
         {
-            return $"{slot + 1} 号位：自己";
+            return Loc.F("Slot {0}: You", slot + 1);
         }
 
         var name = ws.Party[slot]?.Name;
-        return name == null ? $"{slot + 1} 号位：空" : $"{slot + 1} 号位：{name}";
+        return name == null ? Loc.F("Slot {0}: empty", slot + 1) : Loc.F("Slot {0}: {1}", slot + 1, name);
     }
 
     public static int FollowedSlot(AIConfig config)
@@ -115,8 +115,8 @@ internal static class AIControls
     public static void EnabledRow(AIManager ai, bool showStatus)
     {
         var on = ai.Beh != null;
-        var supporting = !showStatus ? null : on ? Status(ai).Text : "开启后跟随所选队员；也可使用 /bmrai on 或点击服务器信息栏。";
-        if (M3Widgets.RowSwitch("自动移动###ai_enabled", ref on, supporting))
+        var supporting = !showStatus ? null : on ? Status(ai).Text : Loc.T("Turn on to start following the selected party member. Also /bmrai on, or click the entry in the server info bar.");
+        if (M3Widgets.RowSwitch($"{Loc.T("Automovement")}###ai_enabled", ref on, supporting))
         {
             SetEnabled(ai, on);
         }
@@ -125,7 +125,7 @@ internal static class AIControls
     public static void PresetRow(AIManager ai, string? supporting)
     {
         var (names, index) = PresetChoices(ai);
-        if (M3Widgets.RowCombo("预设###ai_preset", ref index, names, supporting, search: names.Count > 12))
+        if (M3Widgets.RowCombo($"{Loc.T("Preset")}###ai_preset", ref index, names, supporting, search: names.Count > 12))
         {
             SelectPreset(ai, names, index);
         }
@@ -137,7 +137,7 @@ internal static class AIControls
         var current = _config.PresetName;
         var count = presets.Count;
         List<string> names = [with(count + 2)];
-        names.Add("无");
+        names.Add(Loc.T("None"));
         var index = 0;
         for (var i = 0; i < count; ++i)
         {
@@ -189,7 +189,7 @@ public sealed class AIFollowSlotRenderer : PropertyRenderer
     public override bool Draw(PropertyDisplayAttribute attrs, bool nested, ConfigNode node, object value, ConfigRoot root, UITree tree, WorldState ws)
     {
         var config = (AIConfig)node;
-        return AIControls.FollowRow(attrs.Label, attrs.Tooltip.Length > 0 ? attrs.Tooltip : null, config, ws);
+        return AIControls.FollowRow(Loc.T(attrs.Label), attrs.Tooltip.Length > 0 ? Loc.T(attrs.Tooltip) : null, config, ws);
     }
 }
 

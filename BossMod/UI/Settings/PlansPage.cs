@@ -75,7 +75,7 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
 
     private void DrawList()
     {
-        M3Widgets.SearchField("##cdplans_search", "搜索战斗", ref _search, ImGui.GetContentRegionAvail().X);
+        M3Widgets.SearchField("##cdplans_search", Loc.T("Search fights"), ref _search, ImGui.GetContentRegionAvail().X);
         ImGui.Dummy(new(0f, M3.Space1));
 
         BossModuleInfo.Expansion? lastExpansion = null;
@@ -94,7 +94,7 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
             }
 
             var (count, active) = PlanSummary(info.ModuleType);
-            var suffix = count == 0 ? "" : active ? $"  ({count}，已启用)" : $"  ({count})";
+            var suffix = count == 0 ? "" : active ? Loc.F("  ({0}, active)", count) : $"  ({count})";
             if (ImGui.Selectable($"{name}{suffix}##{info.ModuleType.FullName}", _selected == info.ModuleType))
             {
                 _selected = info.ModuleType;
@@ -127,13 +127,13 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
         var info = _selected != null ? BossModuleRegistry.FindByType(_selected) : null;
         if (info == null)
         {
-            M3Widgets.EmptyState("##cdplans_empty", "选择战斗", "在左侧选择战斗，即可查看、创建和编辑该战斗的冷却计划。", FontAwesomeIcon.CalendarAlt);
+            M3Widgets.EmptyState("##cdplans_empty", Loc.T("Pick a fight"), Loc.T("Choose a fight on the left to see, create and edit its cooldown plans."), FontAwesomeIcon.CalendarAlt);
             return;
         }
 
         var (name, duty) = Names(info);
         M3Text.Draw(name, M3TextStyle.Heading);
-        M3Text.Draw($"{duty} - 计划按 {info.PlanLevel} 级制定", M3TextStyle.Muted);
+        M3Text.Draw(Loc.F("{0} - plans are made at level {1}", duty, info.PlanLevel), M3TextStyle.Muted);
         ImGui.Dummy(new(0f, M3.Space2));
 
         DrawCreateRow(info);
@@ -160,7 +160,7 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
 
         if (!any)
         {
-            M3Widgets.EmptyState("##cdplans_none", "暂无计划", "创建初始计划，为全屏攻击和死刑自动安排本职业的减伤技能，再在编辑器中调整。", FontAwesomeIcon.ClipboardList);
+            M3Widgets.EmptyState("##cdplans_none", Loc.T("No plans yet"), Loc.T("Create a starter plan to get your job's mitigation placed on raid-wides and tank-busters, then adjust it in the editor."), FontAwesomeIcon.ClipboardList);
         }
     }
 
@@ -174,17 +174,17 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
 
         M3Widgets.Combo("##cdplans_job", ref _newJob, _jobLabels, 110f * M3.Scale);
         ImGui.SameLine();
-        if (M3Widgets.Button("##cdplans_starter", "初始计划", M3ButtonStyle.Filled, FontAwesomeIcon.Magic, tooltip: "创建计划，自动为全屏攻击安排本职业的减伤技能，坦克还会为死刑安排减伤"))
+        if (M3Widgets.Button("##cdplans_starter", Loc.T("Starter plan"), M3ButtonStyle.Filled, FontAwesomeIcon.Magic, tooltip: Loc.T("Creates a plan with your job's mitigation already placed on raid-wides (and tank-busters for tanks)")))
         {
             CreatePlan(info, PlanFactory.Jobs[_newJob], true);
         }
         ImGui.SameLine();
-        if (M3Widgets.Button("##cdplans_new", "空白计划", M3ButtonStyle.Tonal, FontAwesomeIcon.Plus, tooltip: "创建仅包含本职业辅助技能轨道的空白计划"))
+        if (M3Widgets.Button("##cdplans_new", Loc.T("Empty plan"), M3ButtonStyle.Tonal, FontAwesomeIcon.Plus, tooltip: Loc.T("Creates a plan with your job's utility tracks and no entries")))
         {
             CreatePlan(info, PlanFactory.Jobs[_newJob], false);
         }
         ImGui.SameLine();
-        if (M3Widgets.Button("##cdplans_import", "导入", M3ButtonStyle.Outlined, FontAwesomeIcon.Paste, tooltip: "从剪贴板导入计划分享码或 JSON"))
+        if (M3Widgets.Button("##cdplans_import", Loc.T("Import"), M3ButtonStyle.Outlined, FontAwesomeIcon.Paste, tooltip: Loc.T("Imports a plan share string or plan JSON from the clipboard")))
         {
             Import();
         }
@@ -202,7 +202,7 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
         UIPlanDatabaseEditor.StartPlanEditor(db, plan);
         if (starter)
         {
-            M3Snackbar.Show(added > 0 ? $"已为全屏攻击和死刑安排 {added} 次技能" : "无法为该职业和战斗自动安排减伤");
+            M3Snackbar.Show(added > 0 ? Loc.F("Placed {0} cooldowns on the fight's raid-wides and tank-busters", added) : Loc.T("No mitigation could be placed automatically for this job and fight"));
         }
     }
 
@@ -227,11 +227,11 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
         }
         if (db.GetPlans(plan.Encounter, plan.Class).Plans.Exists(p => p.Name == plan.Name))
         {
-            plan.Name = $"{plan.Name}（已导入）";
+            plan.Name = $"{plan.Name} (imported)";
         }
         AddPlan(plan);
         _selected = plan.Encounter;
-        M3Snackbar.Show($"已为 {plan.Class} 导入“{plan.Name}”", severity: M3Severity.Success);
+        M3Snackbar.Show(Loc.F("Imported '{0}' for {1}", plan.Name, plan.Class), severity: M3Severity.Success);
     }
 
     private bool DrawPlanRow(BossModuleRegistry.Info info, Class job, PlanDatabase.PlanList list, int index)
@@ -239,7 +239,7 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
         var plan = list.Plans[index];
         var active = list.SelectedIndex == index;
         using var id = ImRaii.PushId(plan.Guid);
-        if (M3Widgets.IconButton("##active", active ? FontAwesomeIcon.CheckCircle : FontAwesomeIcon.Circle, active ? "当前计划已启用，点击停用" : "在本场战斗中启用此计划", tint: active ? M3.Scheme.Primary : null))
+        if (M3Widgets.IconButton("##active", active ? FontAwesomeIcon.CheckCircle : FontAwesomeIcon.Circle, active ? Loc.T("Active plan; click to stop using it") : Loc.T("Use this plan for this fight"), tint: active ? M3.Scheme.Primary : null))
         {
             list.SelectedIndex = active ? -1 : index;
             db.ModifyManifest(info.ModuleType, job);
@@ -250,36 +250,36 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
         ImGui.TextUnformatted(plan.Name);
         var (entries, readable) = PlanFactory.CountEntries(plan);
         ImGui.SameLine();
-        M3Text.Draw($"共 {entries} 项，Rotation Solver Reborn 可读取其中 {readable} 项", M3TextStyle.Faint);
+        M3Text.Draw(Loc.F("{0} entries, {1} readable by Rotation Solver Reborn", entries, readable), M3TextStyle.Faint);
 
         var buttons = 4;
         var size = ImGui.GetFrameHeight();
         ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - buttons * (size + ImGui.GetStyle().ItemSpacing.X)));
-        if (M3Widgets.IconButton("##edit", FontAwesomeIcon.Edit, "编辑"))
+        if (M3Widgets.IconButton("##edit", FontAwesomeIcon.Edit, Loc.T("Edit")))
         {
             UIPlanDatabaseEditor.StartPlanEditor(db, plan);
         }
         ImGui.SameLine();
-        if (M3Widgets.IconButton("##dup", FontAwesomeIcon.Copy, "创建副本"))
+        if (M3Widgets.IconButton("##dup", FontAwesomeIcon.Copy, Loc.T("Duplicate")))
         {
-            db.ModifyPlan(null, PlanFactory.Duplicate(plan, $"{plan.Name}（副本）"));
+            db.ModifyPlan(null, PlanFactory.Duplicate(plan, $"{plan.Name} (copy)"));
             return true;
         }
         ImGui.SameLine();
-        if (M3Widgets.IconButton("##export", FontAwesomeIcon.ShareAlt, "将分享码复制到剪贴板"))
+        if (M3Widgets.IconButton("##export", FontAwesomeIcon.ShareAlt, Loc.T("Copy a share string to the clipboard")))
         {
             ImGui.SetClipboardText(PlanShare.Encode(plan));
-            M3Snackbar.Show($"已复制“{plan.Name}”的分享码");
+            M3Snackbar.Show(Loc.F("Copied a share string for '{0}'", plan.Name));
         }
         ImGui.SameLine();
-        if (M3Widgets.IconButton("##delete", FontAwesomeIcon.Trash, "删除（按住 Shift 点击）"))
+        if (M3Widgets.IconButton("##delete", FontAwesomeIcon.Trash, Loc.T("Delete (hold Shift and click)")))
         {
             if (ImGui.GetIO().KeyShift)
             {
                 db.ModifyPlan(plan, null);
                 return true;
             }
-            M3Snackbar.Show("按住 Shift 点击即可删除计划");
+            M3Snackbar.Show(Loc.T("Hold Shift and click to delete a plan"));
         }
         return false;
     }

@@ -1,4 +1,4 @@
-using Dalamud.Bindings.ImGui;
+﻿using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 
 namespace BossMod.Autorotation;
@@ -7,9 +7,9 @@ public class TargetingRenderer : TrackRenderer
 {
     public override void DrawLabel(StrategyContext context, StrategyConfig config)
     {
-        ImGui.Text("目标选择");
+        ImGui.Text(Loc.T("Targeting"));
         ImGui.SameLine();
-        UIMisc.HelpMarker("这些设置只影响循环模块选择对哪个目标使用技能。无论选择哪一项，本模块都不会改变你的游戏内目标（硬目标）。\n\n如果需要自动切换硬目标，请使用 AI -> 自动目标选择。");
+        UIMisc.HelpMarker(Loc.T("These settings only affect what the rotation module chooses to use actions on. Regardless of which one you choose, this module will not change your in-game target ('hard target').\n\nFor a module that will automatically change your hard target, use AI -> Automatic targeting."));
     }
 
     public override bool DrawValue(StrategyContext context, StrategyConfigTrack config, ref StrategyValueTrack value)
@@ -21,12 +21,12 @@ public class TargetingRenderer : TrackRenderer
         var forcepri = opt == Targeting.AutoPrimary;
         var trypri = forcepri || opt == Targeting.AutoTryPri;
 
-        if (UIMisc.Radio("使用玩家当前目标", opt == Targeting.Manual))
+        if (UIMisc.Radio(Loc.T("Use player's target"), opt == Targeting.Manual))
         {
             value.Option = 0;
             modified = true;
         }
-        if (UIMisc.Radio("自动选择最佳目标", opt != Targeting.Manual))
+        if (UIMisc.Radio(Loc.T("Automatically pick best target"), opt != Targeting.Manual))
         {
             if (opt != Targeting.Auto)
             {
@@ -37,14 +37,14 @@ public class TargetingRenderer : TrackRenderer
         using (ImRaii.Disabled(opt == Targeting.Manual))
         {
             ImGui.Indent();
-            if (UIMisc.Checkbox("确保命中玩家当前目标", ref trypri))
+            if (UIMisc.Checkbox(Loc.T("Make sure player's target is hit"), ref trypri))
             {
                 value.Option = trypri ? 3 : 1;
                 modified = true;
             }
             using (ImRaii.Disabled(!trypri))
             {
-                if (UIMisc.Checkbox("玩家没有目标时不执行动作", ref forcepri))
+                if (UIMisc.Checkbox(Loc.T("Do nothing if the player doesn't have a target"), ref forcepri))
                 {
                     value.Option = forcepri ? 2 : 3;
                     modified = true;
@@ -59,9 +59,9 @@ public class TargetingRenderer : TrackRenderer
 
 public class OffensiveStrategyRenderer : TrackRenderer
 {
-    private static readonly List<string> optionNames = ["自动", "禁用", "强制"];
+    private static readonly List<string> optionNames = [Loc.N("Automatic"), Loc.N("Disabled"), Loc.N("Forced")];
 
-    public override bool DrawValue(StrategyContext context, StrategyConfigTrack config, ref StrategyValueTrack value) => UICombo.Radio(typeof(OffensiveStrategy), ref value.Option, true, i => optionNames.BoundSafeAt(i, "")!);
+    public override bool DrawValue(StrategyContext context, StrategyConfigTrack config, ref StrategyValueTrack value) => UICombo.Radio(typeof(OffensiveStrategy), ref value.Option, true, i => Loc.T(optionNames.BoundSafeAt(i, "")!));
 }
 
 public class DefaultOnRenderer : TrackRenderer
@@ -70,7 +70,7 @@ public class DefaultOnRenderer : TrackRenderer
     {
         var enabled = value.Option == 0;
 
-        if (UIMisc.Checkbox("启用", ref enabled))
+        if (UIMisc.Checkbox(Loc.T("Enabled"), ref enabled))
         {
             value.Option = enabled ? 0 : 1;
             return true;
@@ -86,7 +86,7 @@ public class DefaultOffRenderer : TrackRenderer
     {
         var enabled = value.Option == 1;
 
-        if (UIMisc.Checkbox("启用", ref enabled))
+        if (UIMisc.Checkbox(Loc.T("Enabled"), ref enabled))
         {
             value.Option = enabled ? 1 : 0;
             return true;

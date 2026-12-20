@@ -12,7 +12,7 @@ public sealed class PlanWindow : UIWindow
     private readonly PlannerConfig _config = Service.Config.Get<PlannerConfig>();
     private readonly EventSubscriptions _subscriptions;
 
-    public PlanWindow(PlanManager mgr, ActionManagerEx amex, Action openConfig) : base("冷却计划", false, new(400f, 400f), ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoFocusOnAppearing)
+    public PlanWindow(PlanManager mgr, ActionManagerEx amex, Action openConfig) : base("Cooldown plan", false, new(400f, 400f), ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoFocusOnAppearing)
     {
         _mgr = mgr;
         _amex = amex;
@@ -59,7 +59,7 @@ public sealed class PlanWindow : UIWindow
         var activeModule = _mgr.Bossmods.ActiveModule;
         if (activeModule != null)
         {
-            ImGui.TextUnformatted($"冷却计划：");
+            ImGui.TextUnformatted(Loc.T("CD Plan:"));
 
             if (activeModule.Info?.PlanLevel > 0)
             {
@@ -73,7 +73,7 @@ public sealed class PlanWindow : UIWindow
                 }
 
                 ImGui.SameLine();
-                if (UIMisc.M3Button(plans.SelectedIndex >= 0 ? "编辑" : "新建"))
+                if (UIMisc.M3Button(plans.SelectedIndex >= 0 ? Loc.T("Edit") : Loc.T("New")))
                 {
                     if (plans.SelectedIndex < 0)
                     {
@@ -85,7 +85,7 @@ public sealed class PlanWindow : UIWindow
                     UIPlanDatabaseEditor.StartPlanEditor(_mgr.Plans, plans.Plans[plans.SelectedIndex], activeModule.StateMachine);
                 }
                 ImGui.SameLine();
-                if (UIMisc.M3Button("管理"))
+                if (UIMisc.M3Button(Loc.T("Manage")))
                 {
                     RebornUI.MaterialUI.OpenPlans(activeModule.GetType());
                 }
@@ -98,7 +98,7 @@ public sealed class PlanWindow : UIWindow
         }
 
         // TODO: more fancy action history/queue...
-        ImGui.TextUnformatted($"模块：{_mgr}");
+        ImGui.TextUnformatted(Loc.F("Modules: {0}", _mgr));
         var activePreset = AIManager.Instance?.Preset;
         var anyTransient = false;
         if (activePreset != null)
@@ -115,7 +115,7 @@ public sealed class PlanWindow : UIWindow
         if (anyTransient)
         {
             ImGui.SameLine();
-            using (ImRaii.PushColor(ImGuiCol.Text, 0xff00ff00))
+            using (ImRaii.PushColor(ImGuiCol.Text, RebornUI.MaterialUI.TextColor(0xff00ff00)))
             {
                 UIMisc.IconText(FontAwesomeIcon.BoltLightning);
             }
@@ -123,7 +123,7 @@ public sealed class PlanWindow : UIWindow
             if (ImGui.IsItemHovered())
             {
                 using var tooltip = ImRaii.Tooltip();
-                ImGui.TextUnformatted("临时策略：");
+                ImGui.TextUnformatted(Loc.T("Transient strategies:"));
                 foreach (var m in activePreset!.Modules)
                 {
                     if (m.TransientSettings.Count == 0)
@@ -142,10 +142,10 @@ public sealed class PlanWindow : UIWindow
             }
         }
 
-        ImGui.TextUnformatted($"GCD={_mgr.WorldState.Client.Cooldowns[ActionDefinitions.GCDGroup].Remaining:f3}，动画锁={_amex.EffectiveAnimationLock:f3}+{_amex.AnimationLockDelayEstimate:f3}，连击={_amex.ComboTimeLeft:f3}，团辅倒计时={_mgr.Bossmods.RaidCooldowns.NextDamageBuffIn():f3}");
+        ImGui.TextUnformatted(Loc.F("GCD={0:f3}, AnimLock={1:f3}+{2:f3}, Combo={3:f3}, RBIn={4:f3}", _mgr.WorldState.Client.Cooldowns[ActionDefinitions.GCDGroup].Remaining, _amex.EffectiveAnimationLock, _amex.AnimationLockDelayEstimate, _amex.ComboTimeLeft, _mgr.Bossmods.RaidCooldowns.NextDamageBuffIn()));
         foreach (var a in _mgr.Hints.ActionsToExecute.Entries)
         {
-            ImGui.TextUnformatted($"> {a.Action} ({a.Priority:f2}) @ ({a.Target?.Name ?? "<无>"})");
+            ImGui.TextUnformatted($"> {a.Action} ({a.Priority:f2}) @ ({a.Target?.Name ?? "<none>"})");
         }
     }
 
@@ -155,12 +155,12 @@ public sealed class PlanWindow : UIWindow
     {
         if (_mgr.PlanSuspended)
         {
-            using (ImRaii.PushColor(ImGuiCol.Text, Colors.TextColor2))
+            using (ImRaii.PushColor(ImGuiCol.Text, RebornUI.MaterialUI.TextColor(Colors.TextColor2)))
             {
-                ImGui.TextUnformatted(_mgr.SuspendReason.Length > 0 ? _mgr.SuspendReason : "已暂停");
+                ImGui.TextUnformatted(_mgr.SuspendReason.Length > 0 ? _mgr.SuspendReason : Loc.T("Suspended"));
             }
             ImGui.SameLine();
-            if (UIMisc.M3Button("恢复"))
+            if (UIMisc.M3Button(Loc.T("Resume")))
             {
                 _mgr.PlanSuspended = false;
             }
@@ -170,11 +170,11 @@ public sealed class PlanWindow : UIWindow
         var execution = _mgr.Planner;
         if (execution?.Plan == null)
         {
-            ImGui.TextUnformatted("倒计时或开怪时启动计划");
+            ImGui.TextUnformatted(Loc.T("The plan starts with the countdown or the pull"));
             return;
         }
 
-        ImGui.TextUnformatted(_mgr.BossModPressesPlannedActions ? "由 BossMod 使用计划中的技能" : "由 Rotation Solver Reborn 使用计划中的技能");
+        ImGui.TextUnformatted(_mgr.BossModPressesPlannedActions ? Loc.T("BossMod presses the planned actions") : Loc.T("Rotation Solver Reborn presses the planned actions"));
         var upcoming = execution.GetUpcomingPlannedActions(_mgr.WorldState, _mgr.PlayerSlot, 60);
         var shown = 0;
         foreach (var a in upcoming)
@@ -183,7 +183,7 @@ public sealed class PlanWindow : UIWindow
             {
                 continue;
             }
-            ImGui.BulletText(a.ActivationIn > 0 ? $"{a.ActivationIn:f0} 秒后使用 {a.OptionName}" : $"立即使用 {a.OptionName}（剩余 {a.WindowEndIn:f0} 秒）");
+            ImGui.BulletText(a.ActivationIn > 0 ? Loc.F("{0} in {1:f0}s", a.OptionName, a.ActivationIn) : Loc.F("{0} now ({1:f0}s left)", a.OptionName, a.WindowEndIn));
             if (++shown >= 3)
             {
                 break;
@@ -191,7 +191,7 @@ public sealed class PlanWindow : UIWindow
         }
         if (shown == 0)
         {
-            ImGui.TextUnformatted("未来一分钟内没有计划使用的技能");
+            ImGui.TextUnformatted(Loc.T("Nothing planned in the next minute"));
         }
     }
 
@@ -203,7 +203,7 @@ public sealed class PlanWindow : UIWindow
             return modified;
         }
 
-        ImGui.TextUnformatted("预设：");
+        ImGui.TextUnformatted(Loc.T("Presets:"));
 
         ImGui.SameLine();
 
@@ -211,7 +211,7 @@ public sealed class PlanWindow : UIWindow
         using (ImRaii.PushColor(ImGuiCol.ButtonHovered, Colors.ButtonPushColor3, mgr.PlanSuspended))
         using (ImRaii.PushColor(ImGuiCol.ButtonActive, Colors.ButtonPushColor4, mgr.PlanSuspended))
         {
-            if (UIMisc.M3Button("禁用"))
+            if (UIMisc.M3Button(Loc.T("Disabled")))
             {
                 mgr.PlanSuspended = !mgr.PlanSuspended;
                 modified |= true;

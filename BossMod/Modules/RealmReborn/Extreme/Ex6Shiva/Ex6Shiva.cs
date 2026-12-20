@@ -16,6 +16,10 @@ public enum AID : uint
     Melt = 2452, // Boss->self, no cast, single-target
     FrostStaff = 2453, // Boss->self, no cast, single-target
     DiamondDust = 2466, // Boss->self, 9.0s cast, range 60+R circle
+    DiamondDustHelper = 3094, // HailstormHelper->self, 9.0s cast, range 60+R circle
+    DiamondDustFreeze = 2442, // Boss->player, no cast, range 60 circle
+    HailstormVisual = 2455, // Boss->self, 3.0s cast, single-target
+    DreamsOfIce = 3050, // Boss->self, no cast, single-target
     FrostBow = 3037, // Boss->self, no cast, single-target
     GlassDance = 3039, // Boss->self, no cast, range 30+R ?-degree cone
     Avalanche = 3040, // Boss->self, no cast, range 50+R width 4 rect
@@ -32,7 +36,8 @@ public enum AID : uint
 
 public enum SID : uint
 {
-    ThinIce = 604 // none->player, extra=0xC8
+    ThinIce = 604, // none->player, extra=0xC8
+    DeepFreeze = 487 // Boss->player, extra=0x0
 }
 
 public enum IconID : uint
@@ -44,6 +49,7 @@ sealed class IcicleImpact(BossModule module) : Components.SimpleAOEs(module, (ui
 sealed class Hailstorm(BossModule module) : Components.SpreadFromCastTargets(module, (uint)AID.Hailstorm, 6f);
 sealed class GlacierBash(BossModule module) : Components.SimpleAOEs(module, (uint)AID.GlacierBash, new AOEShapeCone(10f, 60f.Degrees()));
 sealed class DiamondDust(BossModule module) : Components.RaidwideCast(module, (uint)AID.DiamondDust);
+sealed class DiamondDustFreeze(BossModule module) : Components.RaidwideCastDelay(module, (uint)AID.DiamondDust, (uint)AID.DiamondDustFreeze, 4.9d);
 sealed class PermafrostCast(BossModule module) : Components.CastHint(module, (uint)AID.Permafrost, "地面即将结冰，停止移动！");
 sealed class ShivaAdds(BossModule module) : Components.AddsMulti(module, [(uint)OID.IceSoldier, (uint)OID.IceBoulder]);
 
@@ -69,7 +75,7 @@ sealed class Icebrand(BossModule module) : Components.CastCounter(module, (uint)
     {
         if (_activation != default)
         {
-            hints.Add("在希瓦正面集合分摊冰烙印！");
+            hints.Add("Stack in front of Shiva to share Icebrand!");
         }
     }
 
@@ -194,7 +200,7 @@ sealed class HeavenlyStrike(BossModule module) : Components.GenericKnockback(mod
     }
 }
 
-sealed class GlassDance(BossModule module) : Components.GenericAOEs(module, (uint)AID.GlassDance, "躲到希瓦身后！")
+sealed class GlassDance(BossModule module) : Components.GenericAOEs(module, (uint)AID.GlassDance, "Get behind Shiva!")
 {
     private static readonly AOEShapeCone _shape = new(32f, 135f.Degrees());
     private readonly AOEInstance[] _aoe = new AOEInstance[1];
@@ -300,6 +306,7 @@ sealed class Ex6ShivaStates : StateMachineBuilder
             .ActivateOnEnter<GlacierBash>()
             .ActivateOnEnter<HeavenlyStrike>()
             .ActivateOnEnter<DiamondDust>()
+            .ActivateOnEnter<DiamondDustFreeze>()
             .ActivateOnEnter<FrozenEdge>()
             .ActivateOnEnter<AbsoluteZero>()
             .ActivateOnEnter<GlassDance>()
